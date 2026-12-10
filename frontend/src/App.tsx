@@ -5,7 +5,7 @@ import {
   Layers3, Map, Microscope, ShieldCheck, SlidersHorizontal
 } from 'lucide-react'
 
-const API = '/api'
+const API = (import.meta.env.VITE_API_BASE_URL || '/api').replace(/\/$/, '')
 
 export default function App() {
   const [data, setData] = useState<any>(null)
@@ -86,7 +86,7 @@ export default function App() {
         <div><b>VYRA</b><small>AGRI-INTEL</small></div>
       </div>
       <div className="workspace-label">RESEARCH ENVIRONMENT</div>
-      <div className="project"><span className="dot"/> EXP-001B / B0</div>
+      <div className="project"><span className="dot"/> EXP-001A / B0</div>
       <nav>{nav.map(([name, Icon]) =>
         <button className={section === name ? 'active' : ''}
           onClick={() => setSection(name)} key={name}>
@@ -109,7 +109,7 @@ export default function App() {
         <div className="eyebrow">MULTIMODAL INTELLIGENCE PLATFORM / 0.1</div>
         <div className="heading-row">
           <div><h1>{section}</h1>
-            <p className="subtitle">Experimental intelligence environment · B0 baseline optimization</p>
+            <p className="subtitle">Native inference workspace · EXP-001A validation</p>
           </div>
           <div className="run-chip"><span className="dot"/> B0 · {data?.operational_status || (loading ? 'LOADING' : 'UNAVAILABLE')}</div>
         </div>
@@ -272,7 +272,7 @@ function InferencePanel() {
   const [error, setError] = useState('')
 
   useEffect(() => {
-    fetch('/api/images')
+    fetch(API + '/images')
       .then(r => { if (!r.ok) throw new Error('Image API unavailable'); return r.json() })
       .then(d => {
         setImages(d.items || [])
@@ -280,7 +280,7 @@ function InferencePanel() {
       })
       .catch(e => setError(e.message))
 
-    fetch('/api/predictions?limit=500')
+    fetch(API + '/predictions?limit=500')
       .then(r => r.json())
       .then(d => {
         setPredictions(d.items || [])
@@ -314,7 +314,7 @@ function InferencePanel() {
 
     {selected && <div style={{background:'#050b12',border:'1px solid #26394b',borderRadius:7,padding:8}}>
       <div style={{position:'relative',width:'100%',maxWidth:900,margin:'auto'}}>
-        <img src={'/api/images/' + encodeURIComponent(selected)}
+        <img src={API + '/images/' + encodeURIComponent(selected)}
           alt={'Validation image ' + selected}
           style={{display:'block',width:'100%',height:'auto'}}
           onError={() => setError('Could not load the source image.')}/>
@@ -352,11 +352,13 @@ function GeospatialPanel() {
   const [spatial, setSpatial] = useState<any>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
+  const [selectedTile, setSelectedTile] = useState('ALL')
+  const [minScore, setMinScore] = useState(0.25)
 
   useEffect(() => {
     const controller = new AbortController()
     const timeout = window.setTimeout(() => controller.abort(), 15000)
-    fetch('/api/geospatial', { signal: controller.signal })
+    fetch(API + '/geospatial', { signal: controller.signal })
       .then(async response => {
         const body = await response.json().catch(() => ({}))
         if (!response.ok) {
@@ -364,7 +366,11 @@ function GeospatialPanel() {
         }
         return body
       })
-      .then(body => setSpatial(body))
+      .then(body => {
+        setSpatial(body)
+        const threshold = Number(body.threshold)
+        if (Number.isFinite(threshold)) setMinScore(threshold)
+      })
       .catch(e => setError(e.name === 'AbortError'
         ? 'Tempo limite excedido ao carregar dados geoespaciais.'
         : e.message))
@@ -378,11 +384,20 @@ function GeospatialPanel() {
     }
   }, [])
 
-  const groups = (spatial?.tiles || []).reduce((acc: any, tile: any) => {
+  const tiles = spatial?.tiles || []
+  const selected = tiles.find((tile: any) => tile.tile_id === selectedTile)
+  const visibleTiles = selectedTile === 'ALL' ? tiles : tiles.filter((tile: any) => tile.tile_id === selectedTile)
+  const visibleDetections = visibleTiles.flatMap((tile: any) =>
+    (tile.detections || [])
+      .filter((d: any) => Number(d.score) >= minScore)
+      .map((d: any) => ({ ...d, tile_id: tile.tile_id, source_id: tile.source_id, split: tile.split }))
+  )
+  const sourceGroups = visibleTiles.reduce((acc: any, tile: any) => {
     const key = tile.source_id || 'UNKNOWN_SOURCE'
     ;(acc[key] ||= []).push(tile)
     return acc
   }, {})
+  const scoreLabel = (value: number) => (value * 100).toFixed(0) + '%'
 
   return <div className="panel">
     <div className="panel-head">
@@ -395,18 +410,36 @@ function GeospatialPanel() {
     {spatial && <>
       <div className="integrity-grid">
         <div><span className="check">●</span><b>{spatial.crs?.properties?.name || 'CRS unavailable'}</b></div>
-        <div><span className="check">●</span><b>{spatial.tiles.length} spatial tiles</b></div>
-        <div><span className="check">●</span><b>{spatial.feature_count} mapped detections</b></div>
+        <div><span className="check">●</span><b>{tiles.length} spatial tiles</b></div>
+        <div><span className="check">●</span><b>{visibleDetections.length} visible detections</b></div>
       </div>
       <p className="muted">
         Coordinates are in UTM metres. Detection centres are transformed from
         pixel coordinates using the tile affine transform. This is a derived
         sidecar, not embedded JPEG georeferencing.
       </p>
-      {Object.entries(groups).map(([source, sourceTiles]: [string, any]) => {
-        const all = sourceTiles.flatMap((t: any) => t.footprint)
-        const xs = all.map((p: number[]) => p[0])
-        const ys = all.map((p: number[]) => p[1])
+
+      <div style={{display:'flex',gap:12,flexWrap:'wrap',alignItems:'end',marginTop:18,marginBottom:12}}>
+        <label style={{display:'grid',gap:6,color:'#a9bfd0',fontSize:11,flex:'1 1 220px'}}>
+          TILE / IMAGE
+          <select value={selectedTile} onChange={e => setSelectedTile(e.target.value)}
+            style={{background:'#142638',color:'#dceaf5',padding:11,border:'1px solid #29485b',borderRadius:5}}>
+            <option value="ALL">All validation tiles</option>
+            {tiles.map((tile: any) => <option key={tile.tile_id} value={tile.tile_id}>{tile.tile_id} · {tile.split}</option>)}
+          </select>
+        </label>
+        <label style={{display:'grid',gap:6,color:'#a9bfd0',fontSize:11,flex:'1 1 220px'}}>
+          MINIMUM CONFIDENCE: {scoreLabel(minScore)}
+          <input type="range" min={Number(spatial.threshold || 0)} max="1" step="0.01"
+            value={minScore} onChange={e => setMinScore(Number(e.target.value))}/>
+        </label>
+      </div>
+
+      {Object.entries(sourceGroups).map(([source, sourceTiles]: [string, any]) => {
+        const all = sourceTiles.flatMap((t: any) => t.footprint || [])
+        if (!all.length) return null
+        const xs = all.map((p: number[]) => Number(p[0]))
+        const ys = all.map((p: number[]) => Number(p[1]))
         const minX = Math.min(...xs), maxX = Math.max(...xs)
         const minY = Math.min(...ys), maxY = Math.max(...ys)
         const padX = Math.max((maxX-minX)*0.08, 0.5)
@@ -423,16 +456,19 @@ function GeospatialPanel() {
             aria-label={'Spatial tile footprints for ' + source}
             style={{width:'100%',background:'#07121d',border:'1px solid #26394b',borderRadius:7}}>
             {sourceTiles.map((tile: any) => {
-              const pts=tile.footprint.map((p: number[])=>`${sx(p[0])},${sy(p[1])}`).join(' ')
-              return <g key={tile.tile_id}>
-                <polygon points={pts} fill="#3d9bdb" fillOpacity=".16"
-                  stroke="#3d9bdb" strokeWidth="1.5"/>
+              const pts=(tile.footprint || []).map((p: number[])=>`${sx(p[0])},${sy(p[1])}`).join(' ')
+              if (!pts) return null
+              const active = selectedTile === 'ALL' || selectedTile === tile.tile_id
+              return <g key={tile.tile_id} opacity={active ? 1 : 0.35}>
+                <polygon points={pts} fill={selectedTile === tile.tile_id ? '#3d9bdb' : '#3d9bdb'}
+                  fillOpacity={selectedTile === tile.tile_id ? '.34' : '.16'}
+                  stroke={selectedTile === tile.tile_id ? '#e0a35a' : '#3d9bdb'} strokeWidth={selectedTile === tile.tile_id ? '2.5' : '1.5'}/>
                 <text x={sx(tile.footprint[0][0])+4} y={sy(tile.footprint[0][1])+12}
                   fill="#dceaf5" fontSize="9">{tile.tile_id}</text>
-                {tile.detections.map((d: any, i: number) =>
+                {(tile.detections || []).filter((d: any) => Number(d.score) >= minScore).map((d: any, i: number) =>
                   <circle key={d.prediction_id || i}
                     cx={sx(d.coordinates[0])} cy={sy(d.coordinates[1])}
-                    r="2.2" fill="#e0a35a" opacity=".9"/>
+                    r={selectedTile === tile.tile_id ? "3" : "2.2"} fill="#e0a35a" opacity=".9"/>
                 )}
               </g>
             })}
@@ -441,18 +477,24 @@ function GeospatialPanel() {
           <div className="detail"><span>UTM extent Y</span><b>{minY.toFixed(2)} – {maxY.toFixed(2)} m</b></div>
         </div>
       })}
+
       <div className="panel" style={{marginTop:18}}>
-        <div className="panel-head"><div><small>TILE INDEX</small><h3>Spatial coverage & detections</h3></div></div>
-        {spatial.tiles.map((tile: any) => <div className="detail" key={tile.tile_id}>
-          <span>{tile.tile_id} · {tile.split} · {tile.source_id}</span>
-          <b>{tile.detection_count} detections</b>
-        </div>)}
+        <div className="panel-head"><div><small>SPATIAL DETECTION INDEX</small><h3>Mapped detections</h3></div></div>
+        {visibleDetections.length === 0 && <p className="muted">No detections match the current tile and confidence filters.</p>}
+        {visibleDetections.slice(0, 30).map((d: any, i: number) =>
+          <div className="detail" key={d.prediction_id || i}>
+            <span>{d.tile_id} · {d.prediction_id || 'prediction'}</span>
+            <b>{scoreLabel(Number(d.score))} · E {Number(d.coordinates[0]).toFixed(2)} / N {Number(d.coordinates[1]).toFixed(2)} m</b>
+          </div>
+        )}
+        {visibleDetections.length > 30 && <p className="muted">Showing 30 of {visibleDetections.length} detections. The map includes all filtered points.</p>}
       </div>
+
       <div className="warning" style={{marginTop:16}}>
         Provenance: {spatial.provenance_status}. Validate against original source
         rasters and confirm image orientation/resampling before production use.
       </div>
-      <p className="muted">Operating confidence threshold: {spatial.threshold}. Only B0 predictions with valid image match and in-bounds pixel boxes are mapped.</p>
+      <p className="muted">Operating confidence threshold: {spatial.threshold}. The slider applies an additional client-side filter; it cannot reveal predictions below the API operating threshold.</p>
     </>}
   </div>
 }

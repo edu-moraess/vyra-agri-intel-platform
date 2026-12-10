@@ -4,6 +4,8 @@ Independent research console for the VYRA Agri-Intel perception pipeline.
 
 ## Baseline 0.1
 
+Milestone record: [EXP-001A / B0 — 2026-12-10](docs/research/EXP-001A-B0-MILESTONE-2026-12-10.md).
+
 - Frontend: React, TypeScript and Vite
 - Backend: FastAPI
 - Data source: native B0 experiment artifacts
@@ -18,31 +20,52 @@ Independent research console for the VYRA Agri-Intel perception pipeline.
 
 ## Runtime configuration
 
-The backend resolves data paths through environment variables in `backend/config.py`.
+The backend resolves paths through environment variables in `backend/config.py`.
 No application code requires Google Drive to be mounted.
 
 | Variable | Purpose |
 | --- | --- |
-| `VYRA_DATA_ROOT` | Root directory containing the experiment artifacts; defaults to the legacy Colab Drive location for backward compatibility. |
-| `VYRA_B0_ARTIFACT_DIR` | Optional explicit directory containing the B0 payload, report and run manifest. |
-| `VYRA_EXP001A_DATASET_DIR` | Optional explicit directory containing EXP-001A images and geospatial sidecar. |
-| `VYRA_CORS_ORIGINS` | Comma-separated list of allowed browser origins. Defaults to local Vite origins. |
+| `VYRA_DATA_ROOT` | Root directory for local artifacts or the temporary object-storage cache. |
+| `VYRA_B0_ARTIFACT_DIR` | Optional explicit B0 artifact directory. |
+| `VYRA_EXP001A_DATASET_DIR` | Optional explicit EXP-001A dataset directory. |
+| `VYRA_CORS_ORIGINS` | Comma-separated allowed browser origins. |
+| `VITE_API_BASE_URL` | Frontend build-time API base URL. Defaults to same-origin `/api`. |
 
-When `VYRA_DATA_ROOT` is set, default artifact locations are resolved beneath it:
+For a separate frontend and backend deployment, set `VITE_API_BASE_URL` to the backend API origin including the `/api` path, for example `https://api.example.com/api`. The backend must allow the frontend origin through `VYRA_CORS_ORIGINS`. This variable is consumed at frontend build time.
 
-- `artifacts/exp001b/experiments/B0_20261208T031738Z/B0_VYRA_INTEGRATION`
-- `artifacts/exp001a/materialized_8_tiles_v2`
+## Private S3-compatible artifact storage
 
-For Colab compatibility, the default data root remains
-`/content/drive/MyDrive/ArqTechLabs/Agri-Intelligence`.
-This is a compatibility default, not a production requirement. Production
-deployments must provide mounted filesystem paths explicitly. Remote object storage is not implemented in this phase.
+When `VYRA_OBJECT_STORAGE_BUCKET` is unset, local/Colab filesystem behavior is unchanged.
 
-See `.env.example` for a deployment-oriented example.
+When configured, the backend hydrates the minimal runtime set from a private
+S3-compatible bucket before serving requests. Tigris settings:
+
+- `VYRA_OBJECT_STORAGE_ENDPOINT_URL=https://t3.storage.dev`
+- `VYRA_OBJECT_STORAGE_PREFIX=vyra-agri-intel`
+- `AWS_ACCESS_KEY_ID` and `AWS_SECRET_ACCESS_KEY` as runtime secrets
+- `VYRA_DATA_ROOT=/tmp/vyra-data` for the ephemeral Render cache
+
+The bucket must contain `<prefix>/storage-manifest.json` using schema
+`vyra.object-storage-manifest.v1`. Its `objects` array must enumerate exactly
+three B0 JSON artifacts, the EXP-001A geospatial manifest, and the two
+validation images. Each entry contains `path`, `sha256`, and `size_bytes`.
+Objects are stored at `<prefix>/<path>`.
+
+The backend validates the manifest, rejects unexpected paths, downloads to
+temporary staging, verifies size and SHA-256 for every object, and only then
+publishes the files into the runtime cache. Missing objects, incomplete
+manifests or integrity mismatches prevent startup. Credentials and private
+artifacts must never be committed to Git or baked into the Docker image.
+
+This transport manifest does not replace or modify the frozen EXP-001A
+dataset manifest or B0 provenance records. The object-storage cache is
+ephemeral and is rehydrated on each service start.
+
+For Colab compatibility, when object storage is disabled, the default data
+root remains `/content/drive/MyDrive/ArqTechLabs/Agri-Intelligence`.
+See `.env.example` for variable names; do not put real credentials there.
 
 ## Start backend locally
-
-From the platform root:
 
 ```bash
 pip install -r backend/requirements.txt
@@ -50,8 +73,6 @@ python -m uvicorn backend.main:app --host 0.0.0.0 --port 8000
 ```
 
 ## Start frontend locally
-
-In another session:
 
 ```bash
 cd frontend
@@ -64,27 +85,14 @@ The Vite development proxy forwards `/api` requests to
 
 ## Run with Docker
 
-Build from the repository root:
-
 ```bash
 docker build -t vyra-agri-intel-api .
-docker run --rm -p 8000:8000 --env-file .env -v /path/to/Agri-Intelligence:/data/Agri-Intelligence vyra-agri-intel-api
+docker run --rm -p 8000:8000 --env-file .env vyra-agri-intel-api
 ```
 
-Set `VYRA_DATA_ROOT=/data/Agri-Intelligence` in the runtime environment.
 The image contains application code only; experiment data is mounted or
-provided by a separately configured storage adapter. Do not bake datasets,
+provided by the separately configured storage adapter. Do not bake datasets,
 checkpoints, credentials or private artifacts into the image.
-
-## Production build (frontend)
-
-```bash
-cd frontend
-npm ci
-npm run build
-```
-
-Generated files in `frontend/dist/` are not tracked by Git.
 
 ## API endpoints
 
@@ -101,15 +109,82 @@ The current baseline uses two validation images and 247 predictions at
 confidence >= 0.25. Independent greedy matching at IoU >= 0.50 reconciled
 TP=175, FP=72 and FN=62 against the native B0 metrics.
 
-This small validation sample does not establish generalization.
+Reported metrics: precision=0.7085, recall=0.7384, mAP50=0.7054 and
+mAP50-95=0.3938. These are results for the current two-image validation
+integration/evaluation sample, not evidence of generalization.
+
 The test split was not accessed and no training was executed during
-the platform integration.
+the platform integration. An earlier separate YOLO11n training baseline
+performed poorly and must not be conflated with the B0 integration metrics.
+
+## Deployment and validation record (2026-12-10)
+
+PR #5 deploys the backend and frontend as separate Render services:
+
+- Backend: `https://vyra-agri-intel-pr5-homologation.onrender.com`
+- Frontend: `https://vyra-agri-intel-pr5-frontend.onrender.com`
+- Private artifact storage: Tigris, bucket `vyra-agri-intel-artifacts`
+
+The backend returned successful responses for health, overview, image
+listing, predictions and geospatial endpoints. Health reported all integrity
+checks passing, including eight geospatial tile records. The image listing
+returned the two validation images.
+
+The frontend was opened and visually checked: the Inference Explorer rendered
+the validation imagery and detections, and the Geospatial Workspace rendered
+the spatial sidecar with EPSG:32632, eight tiles and 247 mapped detections.
+The geospatial index attributes 156 detections to validation tile
+`24374_250058`, 91 to `18595_247720`, and zero to the other six tiles.
+This confirms the deployed UI rendering path; it does not independently
+validate the sidecar against the original orthomosaics.
+
+The Render backend environment was confirmed to contain the object-storage
+configuration keys and both credential key names. Startup logs emitted the
+storage diagnostic and subsequently reported application startup complete.
+Because hydration runs synchronously before FastAPI app construction and
+startup, successful application startup is strong indirect evidence that the
+configured manifest and required object downloads passed the adapter's
+validation path. No explicit six-object count was emitted in the logs.
+Secret values are not recorded here.
+
+The B0 overview reports run ID `B0_NATIVE_20261208T033259Z`, while individual
+prediction records currently use `B0_NATIVE_INFERENCE`. The model digest
+matches, but the relationship between experiment run and inference batch IDs
+has not yet been explicitly documented or independently reconciled.
+
+## Next research phase: model evolution
+
+The integration milestone is complete enough to shift the primary effort from
+deployment checks to model research. Preserve B0 artifacts and metrics as an
+immutable comparison baseline.
+
+1. Diagnose B0 errors: false positives/negatives, localization quality,
+   object scale and per-image behavior.
+2. Form a testable B1 hypothesis using the frozen EXP-001A dataset and the
+   observed small-object characteristics.
+3. Run controlled experiments with fixed data splits, seeds and evaluation
+   protocol; change one meaningful factor at a time.
+4. Compare B1 against B0 on the same validation protocol, reporting
+   precision, recall, mAP50, mAP50-95 and error breakdowns.
+5. Expand agronomic interpretation and multimodal/geospatial-temporal inputs
+   only after the detection baseline is better understood.
+
+B0 remains an experimental baseline. No claim of production readiness,
+agronomic diagnosis, or generalization is made.
 
 ## Known limitations
 
-- Data files are still expected on a filesystem path; remote object storage is a later migration step.
-- The frontend still uses same-origin `/api` paths; cross-origin production API configuration is a separate frontend deployment step.
-- Authentication, tenant isolation and production authorization are not implemented.
-- Geospatial outputs are derived from the recorded sidecar metadata; JPEG files do not carry embedded georeferencing.
+- Geospatial outputs are derived from recorded sidecar metadata; the original
+  source rasters have not yet been independently reopened and compared.
+  Coordinate transform, orientation and any resampling behavior still require
+  independent verification before production use.
+- The relationship between overview/manifest run ID
+  `B0_NATIVE_20261208T033259Z` and prediction batch ID
+  `B0_NATIVE_INFERENCE` remains to be reconciled from source provenance.
+- Authentication, tenant isolation and production authorization are not
+  implemented.
+- The reported B0 metrics come from two validation images and do not
+  establish generalization or production readiness.
 - Some dashboard modules remain early-stage.
-- API schemas and full end-to-end integration tests require further development.
+- API schemas and full end-to-end integration tests require further
+  development.

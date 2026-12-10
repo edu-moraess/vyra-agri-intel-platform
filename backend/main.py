@@ -1,13 +1,17 @@
 import json
 import math
+from pathlib import Path
 
 from backend.config import load_settings
+from backend.object_storage import hydrate_from_object_storage
 
 from fastapi import FastAPI, HTTPException, Query
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse
+from fastapi.staticfiles import StaticFiles
 
 SETTINGS = load_settings()
+STORAGE_BOOTSTRAP = hydrate_from_object_storage(SETTINGS.data_root)
 
 ROOT = SETTINGS.b0_artifact_dir
 PAYLOAD = ROOT / "B0_NATIVE_ARTIFACT_PAYLOAD.json"
@@ -18,7 +22,7 @@ DATASET_DIR = SETTINGS.exp001a_dataset_dir
 IMAGE_DIR = DATASET_DIR / "images" / "val"
 GEOSPATIAL_MANIFEST = DATASET_DIR / "GEOSPATIAL_TILE_MANIFEST.json"
 
-app = FastAPI(title="VYRA Agri-Intel API", version="0.1.1")
+app = FastAPI(title="VYRA Agri-Intel API", version="0.2.0")
 app.add_middleware(
     CORSMiddleware,
     allow_origins=list(SETTINGS.cors_origins),
@@ -378,3 +382,22 @@ def geospatial_workspace():
         "feature_count": len(features),
         "limitations": spatial_manifest.get("limitations", []),
     }
+
+
+# Serve the compiled React application from the same origin as the API.
+FRONTEND_DIST = Path(__file__).resolve().parent.parent / "frontend_dist"
+FRONTEND_INDEX = FRONTEND_DIST / "index.html"
+
+if not FRONTEND_INDEX.is_file():
+    raise RuntimeError(f"Frontend build not found: {FRONTEND_INDEX}")
+
+app.mount(
+    "/assets",
+    StaticFiles(directory=FRONTEND_DIST / "assets"),
+    name="frontend-assets",
+)
+
+
+@app.get("/", include_in_schema=False)
+def frontend_home():
+    return FileResponse(FRONTEND_INDEX)
