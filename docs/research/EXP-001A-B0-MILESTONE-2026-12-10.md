@@ -40,7 +40,7 @@ The evaluation covers the two validation images only. The test split was not acc
 - Spatial sidecar distribution: 156 mapped detections on `24374_250058`, 91 on `18595_247720`, zero on the remaining six tiles.
 - Private artifact storage: Tigris S3-compatible bucket; runtime hydration validates manifest entries, object sizes and SHA-256 before publishing the cache. Application startup completed after the storage diagnostic. The deployment logs did not emit an explicit six-object hydration count.
 
-The JPEG tiles do not contain embedded georeferencing. Spatial coordinates are supplied by a derived sidecar. Original source rasters have not yet been independently reopened to verify affine transforms, orientation and resampling behavior.
+The JPEG tiles do not contain embedded georeferencing; spatial coordinates are supplied by a derived sidecar. After this milestone was drafted, an independent audit reopened the original GeoTIFFs and verified all eight source windows, affine transforms and bounds. Pixel comparison identified the normal orientation as the best match for all eight JPEG tiles (MAE 1.468–1.930; RGB channel correlations approximately 0.99382–0.99861). The audit then recalculated all 247 detections at confidence >= 0.25 and compared them against the deployed `/api/geospatial` response: 247/247 IDs matched, with zero pixel-center or UTM-coordinate difference. Full results: [independent geospatial validation](EXP-001A-B0-GEOSPATIAL-VALIDATION-2026-12-10.md).
 
 ## Provenance caveat
 
@@ -62,4 +62,5 @@ The overview/manifest run ID is `B0_NATIVE_20261208T033259Z`; prediction records
 - No test data was accessed.
 - No dataset/source artifacts were changed.
 - No credentials or private keys are recorded here.
+- Independent geospatial validation subsequently passed for all eight frozen tiles and all 247 B0 operating-point detections; see the linked validation report.
 - Authentication, tenant isolation and production authorization remain outside this milestone.
