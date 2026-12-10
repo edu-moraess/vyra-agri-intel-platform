@@ -384,7 +384,7 @@ def geospatial_workspace():
 
 
 # Serve the compiled React application from the same origin as the API.
-FRONTEND_DIST = SETTINGS.data_root.parent / "frontend_dist"
+FRONTEND_DIST = Path(__file__).resolve().parent.parent / "frontend_dist"
 FRONTEND_INDEX = FRONTEND_DIST / "index.html"
 
 if not FRONTEND_INDEX.is_file():
