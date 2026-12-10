@@ -1,31 +1,27 @@
-from pathlib import Path
 import json
 import math
+
+from backend.config import load_settings
 
 from fastapi import FastAPI, HTTPException, Query
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse
 
-ROOT = Path(
-    "/content/drive/MyDrive/ArqTechLabs/Agri-Intelligence"
-    "/artifacts/exp001b/experiments/B0_20261208T031738Z/B0_VYRA_INTEGRATION"
-)
+SETTINGS = load_settings()
 
+ROOT = SETTINGS.b0_artifact_dir
 PAYLOAD = ROOT / "B0_NATIVE_ARTIFACT_PAYLOAD.json"
 REPORT = ROOT / "B0_NATIVE_INTEGRATION_REPORT.json"
 MANIFEST = ROOT / "B0_NATIVE_RUN_MANIFEST.json"
 
-DATASET_DIR = Path(
-    "/content/drive/MyDrive/ArqTechLabs/Agri-Intelligence"
-    "/artifacts/exp001a/materialized_8_tiles_v2"
-)
+DATASET_DIR = SETTINGS.exp001a_dataset_dir
 IMAGE_DIR = DATASET_DIR / "images" / "val"
 GEOSPATIAL_MANIFEST = DATASET_DIR / "GEOSPATIAL_TILE_MANIFEST.json"
 
 app = FastAPI(title="VYRA Agri-Intel API", version="0.1.1")
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
+    allow_origins=list(SETTINGS.cors_origins),
     allow_methods=["*"],
     allow_headers=["*"],
 )
