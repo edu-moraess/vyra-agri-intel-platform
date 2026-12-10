@@ -135,8 +135,14 @@ the validation imagery and detections, and the Geospatial Workspace rendered
 the spatial sidecar with EPSG:32632, eight tiles and 247 mapped detections.
 The geospatial index attributes 156 detections to validation tile
 `24374_250058`, 91 to `18595_247720`, and zero to the other six tiles.
-This confirms the deployed UI rendering path; it does not independently
-validate the sidecar against the original orthomosaics.
+A subsequent independent audit reopened the original GeoTIFFs and verified
+all eight source windows, affine transforms and bounds; compared all eight
+materialized JPEGs against their source windows (normal orientation best in
+8/8); recalculated all 247 operating-point pixel-to-UTM coordinates; and
+compared those results against the deployed `/api/geospatial` response.
+All checks passed, with zero missing/extra prediction IDs and zero pixel or
+UTM coordinate difference. See
+[the independent geospatial validation report](docs/research/EXP-001A-B0-GEOSPATIAL-VALIDATION-2026-12-10.md).
 
 The Render backend environment was confirmed to contain the object-storage
 configuration keys and both credential key names. Startup logs emitted the
@@ -174,10 +180,11 @@ agronomic diagnosis, or generalization is made.
 
 ## Known limitations
 
-- Geospatial outputs are derived from recorded sidecar metadata; the original
-  source rasters have not yet been independently reopened and compared.
-  Coordinate transform, orientation and any resampling behavior still require
-  independent verification before production use.
+- The geospatial integration is independently validated for the eight frozen
+  tiles and 247 B0 operating-point detections. This does not establish field
+  survey accuracy, agronomic correctness, or generalization beyond the two
+  validation images. Revalidate after changes to the dataset, sidecar,
+  transformation code or deployed API.
 - The relationship between overview/manifest run ID
   `B0_NATIVE_20261208T033259Z` and prediction batch ID
   `B0_NATIVE_INFERENCE` remains to be reconciled from source provenance.
