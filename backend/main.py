@@ -7,6 +7,7 @@ from backend.object_storage import hydrate_from_object_storage
 from fastapi import FastAPI, HTTPException, Query
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse
+from fastapi.staticfiles import StaticFiles
 
 SETTINGS = load_settings()
 STORAGE_BOOTSTRAP = hydrate_from_object_storage(SETTINGS.data_root)
@@ -380,3 +381,22 @@ def geospatial_workspace():
         "feature_count": len(features),
         "limitations": spatial_manifest.get("limitations", []),
     }
+
+
+# Serve the compiled React application from the same origin as the API.
+FRONTEND_DIST = SETTINGS.data_root.parent / "frontend_dist"
+FRONTEND_INDEX = FRONTEND_DIST / "index.html"
+
+if not FRONTEND_INDEX.is_file():
+    raise RuntimeError(f"Frontend build not found: {FRONTEND_INDEX}")
+
+app.mount(
+    "/assets",
+    StaticFiles(directory=FRONTEND_DIST / "assets"),
+    name="frontend-assets",
+)
+
+
+@app.get("/", include_in_schema=False)
+def frontend_home():
+    return FileResponse(FRONTEND_INDEX)
