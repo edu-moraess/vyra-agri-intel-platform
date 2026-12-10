@@ -84,7 +84,7 @@ def hydrate_from_object_storage(
         region_name="auto",
         aws_access_key_id=access_key,
         aws_secret_access_key=secret_key,
-        config=Config(s3={"addressing_style": "virtual"}),
+        config=Config(signature_version="s3v4", s3={"addressing_style": "virtual"}),
     )
     manifest_key = "/".join(part for part in (prefix, "storage-manifest.json") if part)
     response = client.get_object(Bucket=bucket, Key=manifest_key)
