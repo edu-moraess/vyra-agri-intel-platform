@@ -86,7 +86,7 @@ export default function App() {
         <div><b>VYRA</b><small>AGRI-INTEL</small></div>
       </div>
       <div className="workspace-label">RESEARCH ENVIRONMENT</div>
-      <div className="project"><span className="dot"/> EXP-001B / B0</div>
+      <div className="project"><span className="dot"/> EXP-001A / B0</div>
       <nav>{nav.map(([name, Icon]) =>
         <button className={section === name ? 'active' : ''}
           onClick={() => setSection(name)} key={name}>
@@ -109,7 +109,7 @@ export default function App() {
         <div className="eyebrow">MULTIMODAL INTELLIGENCE PLATFORM / 0.1</div>
         <div className="heading-row">
           <div><h1>{section}</h1>
-            <p className="subtitle">Experimental intelligence environment · B0 baseline optimization</p>
+            <p className="subtitle">Native inference workspace · EXP-001A validation</p>
           </div>
           <div className="run-chip"><span className="dot"/> B0 · {data?.operational_status || (loading ? 'LOADING' : 'UNAVAILABLE')}</div>
         </div>
