@@ -64,6 +64,20 @@ def hydrate_from_object_storage(
     except ImportError as exc:
         raise RuntimeError("boto3 is required when object storage is enabled.") from exc
 
+    # Emit credential-shape metadata only; never log credential values or fingerprints.
+    print(
+        "[VYRA_OBJECT_STORAGE_DIAGNOSTIC] "
+        f"access_key_present={bool(access_key)} "
+        f"access_key_prefix_tid={access_key.startswith('tid_')} "
+        f"access_key_length={len(access_key)} "
+        f"secret_key_present={bool(secret_key)} "
+        f"secret_key_prefix_tsec={secret_key.startswith('tsec_')} "
+        f"access_key_had_outer_whitespace={values.get('AWS_ACCESS_KEY_ID', '') != access_key} "
+        f"secret_key_had_outer_whitespace={values.get('AWS_SECRET_ACCESS_KEY', '') != secret_key} "
+        f"endpoint={endpoint} region=auto addressing_style=virtual",
+        flush=True,
+    )
+
     client = boto3.client(
         "s3",
         endpoint_url=endpoint,
