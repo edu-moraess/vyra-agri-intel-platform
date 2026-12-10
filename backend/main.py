@@ -2,12 +2,14 @@ import json
 import math
 
 from backend.config import load_settings
+from backend.object_storage import hydrate_from_object_storage
 
 from fastapi import FastAPI, HTTPException, Query
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse
 
 SETTINGS = load_settings()
+STORAGE_BOOTSTRAP = hydrate_from_object_storage(SETTINGS.data_root)
 
 ROOT = SETTINGS.b0_artifact_dir
 PAYLOAD = ROOT / "B0_NATIVE_ARTIFACT_PAYLOAD.json"
@@ -18,7 +20,7 @@ DATASET_DIR = SETTINGS.exp001a_dataset_dir
 IMAGE_DIR = DATASET_DIR / "images" / "val"
 GEOSPATIAL_MANIFEST = DATASET_DIR / "GEOSPATIAL_TILE_MANIFEST.json"
 
-app = FastAPI(title="VYRA Agri-Intel API", version="0.1.1")
+app = FastAPI(title="VYRA Agri-Intel API", version="0.2.0")
 app.add_middleware(
     CORSMiddleware,
     allow_origins=list(SETTINGS.cors_origins),
