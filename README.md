@@ -107,24 +107,42 @@ The current baseline uses two validation images and 247 predictions at
 confidence >= 0.25. Independent greedy matching at IoU >= 0.50 reconciled
 TP=175, FP=72 and FN=62 against the native B0 metrics.
 
-This small validation sample does not establish generalization.
+Reported metrics: precision=0.7085, recall=0.7384, mAP50=0.7054 and
+mAP50-95=0.3938. These are results for the current two-image validation
+integration/evaluation sample, not evidence of generalization.
+
 The test split was not accessed and no training was executed during
-the platform integration.
+the platform integration. An earlier separate YOLO11n training baseline
+performed poorly and must not be conflated with the B0 integration metrics.
 
-## Deployment validation (2026-12-10)
+## Deployment and validation record (2026-12-10)
 
-The PR #5 Render backend and separate frontend were deployed and manually
-smoke-tested. The backend returned HTTP 200 for health, overview, image
+PR #5 deploys the backend and frontend as separate Render services:
+
+- Backend: `https://vyra-agri-intel-pr5-homologation.onrender.com`
+- Frontend: `https://vyra-agri-intel-pr5-frontend.onrender.com`
+- Private artifact storage: Tigris, bucket `vyra-agri-intel-artifacts`
+
+The backend returned successful responses for health, overview, image
 listing, predictions and geospatial endpoints. Health reported all integrity
 checks passing, including eight geospatial tile records. The image listing
 returned the two validation images.
+
+The frontend was opened and visually checked: the Inference Explorer rendered
+the validation imagery and detections, and the Geospatial Workspace rendered
+the spatial sidecar with EPSG:32632, eight tiles and 247 mapped detections.
+The geospatial index attributes 156 detections to validation tile
+`24374_250058`, 91 to `18595_247720`, and zero to the other six tiles.
+This confirms the deployed UI rendering path; it does not independently
+validate the sidecar against the original orthomosaics.
 
 The Render backend environment was confirmed to contain the object-storage
 configuration keys and both credential key names. Startup logs emitted the
 storage diagnostic and subsequently reported application startup complete.
 Because hydration runs synchronously before FastAPI app construction and
-startup, successful application startup is evidence that the configured
-manifest and required object downloads passed the adapter's validation path.
+startup, successful application startup is strong indirect evidence that the
+configured manifest and required object downloads passed the adapter's
+validation path. No explicit six-object count was emitted in the logs.
 Secret values are not recorded here.
 
 The B0 overview reports run ID `B0_NATIVE_20261208T033259Z`, while individual
@@ -132,11 +150,39 @@ prediction records currently use `B0_NATIVE_INFERENCE`. The model digest
 matches, but the relationship between experiment run and inference batch IDs
 has not yet been explicitly documented or independently reconciled.
 
+## Next research phase: model evolution
+
+The integration milestone is complete enough to shift the primary effort from
+deployment checks to model research. Preserve B0 artifacts and metrics as an
+immutable comparison baseline.
+
+1. Diagnose B0 errors: false positives/negatives, localization quality,
+   object scale and per-image behavior.
+2. Form a testable B1 hypothesis using the frozen EXP-001A dataset and the
+   observed small-object characteristics.
+3. Run controlled experiments with fixed data splits, seeds and evaluation
+   protocol; change one meaningful factor at a time.
+4. Compare B1 against B0 on the same validation protocol, reporting
+   precision, recall, mAP50, mAP50-95 and error breakdowns.
+5. Expand agronomic interpretation and multimodal/geospatial-temporal inputs
+   only after the detection baseline is better understood.
+
+B0 remains an experimental baseline. No claim of production readiness,
+agronomic diagnosis, or generalization is made.
+
 ## Known limitations
 
-- Browser-level confirmation of inference overlays and geospatial rendering is still required; API responses alone do not establish complete UI correctness.
-- Authentication, tenant isolation and production authorization are not implemented.
-- Geospatial outputs are derived from recorded sidecar metadata; source rasters have not yet been independently reopened and compared in this deployment validation.
-- The reported B0 metrics are integration/evaluation results on two validation images and do not establish generalization or production readiness.
+- Geospatial outputs are derived from recorded sidecar metadata; the original
+  source rasters have not yet been independently reopened and compared.
+  Coordinate transform, orientation and any resampling behavior still require
+  independent verification before production use.
+- The relationship between overview/manifest run ID
+  `B0_NATIVE_20261208T033259Z` and prediction batch ID
+  `B0_NATIVE_INFERENCE` remains to be reconciled from source provenance.
+- Authentication, tenant isolation and production authorization are not
+  implemented.
+- The reported B0 metrics come from two validation images and do not
+  establish generalization or production readiness.
 - Some dashboard modules remain early-stage.
-- API schemas and full end-to-end integration tests require further development.
+- API schemas and full end-to-end integration tests require further
+  development.
