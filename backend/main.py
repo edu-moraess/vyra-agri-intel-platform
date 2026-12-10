@@ -90,27 +90,62 @@ def integrity_state():
         {"id": "validation_images", "label": "Diretório de imagens de validação disponível",
          "ok": IMAGE_DIR.is_dir()},
     ]
+    details = []
+
+    # Validate the existing B0 artifacts.
     try:
-        payload, report, manifest, threshold = load_artifacts()
+        load_artifacts()
         checks.extend([
             {"id": "schema", "label": "Estrutura dos artefatos validada", "ok": True},
             {"id": "threshold", "label": "Limiar operacional validado", "ok": True},
             {"id": "predictions", "label": "Predições e scores validados", "ok": True},
         ])
-        detail = None
     except Exception as exc:
         checks.extend([
             {"id": "schema", "label": "Estrutura dos artefatos validada", "ok": False},
             {"id": "threshold", "label": "Limiar operacional validado", "ok": False},
             {"id": "predictions", "label": "Predições e scores validados", "ok": False},
         ])
-        detail = str(exc)
+        details.append(f"Artefatos B0: {exc}")
+
+    # Reuse the canonical validator used by /api/geospatial.
+    try:
+        spatial_manifest, spatial_tiles = load_geospatial_manifest()
+        tile_count = len(spatial_tiles)
+        checks.extend([
+            {
+                "id": "geospatial_manifest",
+                "label": "Manifesto geoespacial disponível e válido",
+                "ok": True,
+            },
+            {
+                "id": "geospatial_tiles",
+                "label": "Registros de tiles geoespaciais validados",
+                "ok": tile_count > 0,
+                "count": tile_count,
+            },
+        ])
+    except Exception as exc:
+        checks.extend([
+            {
+                "id": "geospatial_manifest",
+                "label": "Manifesto geoespacial disponível e válido",
+                "ok": False,
+            },
+            {
+                "id": "geospatial_tiles",
+                "label": "Registros de tiles geoespaciais validados",
+                "ok": False,
+                "count": 0,
+            },
+        ])
+        details.append(f"Geoespacial: {exc}")
 
     all_ok = all(item["ok"] for item in checks)
     return {
         "status": "verified" if all_ok else "degraded",
         "checks": checks,
-        "detail": detail,
+        "detail": "; ".join(details) if details else None,
     }
 
 @app.get("/api/health")
