@@ -4,6 +4,8 @@ Independent research console for the VYRA Agri-Intel perception pipeline.
 
 ## Baseline 0.1
 
+Milestone record: [EXP-001A / B0 — 2026-12-10](docs/research/EXP-001A-B0-MILESTONE-2026-12-10.md).
+
 - Frontend: React, TypeScript and Vite
 - Backend: FastAPI
 - Data source: native B0 experiment artifacts
