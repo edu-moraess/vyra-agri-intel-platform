@@ -5,7 +5,7 @@ import {
   Layers3, Map, Microscope, ShieldCheck, SlidersHorizontal
 } from 'lucide-react'
 
-const API = '/api'
+const API = (import.meta.env.VITE_API_BASE_URL || '/api').replace(/\/$/, '')
 
 export default function App() {
   const [data, setData] = useState<any>(null)
@@ -272,7 +272,7 @@ function InferencePanel() {
   const [error, setError] = useState('')
 
   useEffect(() => {
-    fetch('/api/images')
+    fetch(API + '/images')
       .then(r => { if (!r.ok) throw new Error('Image API unavailable'); return r.json() })
       .then(d => {
         setImages(d.items || [])
@@ -280,7 +280,7 @@ function InferencePanel() {
       })
       .catch(e => setError(e.message))
 
-    fetch('/api/predictions?limit=500')
+    fetch(API + '/predictions?limit=500')
       .then(r => r.json())
       .then(d => {
         setPredictions(d.items || [])
@@ -314,7 +314,7 @@ function InferencePanel() {
 
     {selected && <div style={{background:'#050b12',border:'1px solid #26394b',borderRadius:7,padding:8}}>
       <div style={{position:'relative',width:'100%',maxWidth:900,margin:'auto'}}>
-        <img src={'/api/images/' + encodeURIComponent(selected)}
+        <img src={API + '/images/' + encodeURIComponent(selected)}
           alt={'Validation image ' + selected}
           style={{display:'block',width:'100%',height:'auto'}}
           onError={() => setError('Could not load the source image.')}/>
@@ -356,7 +356,7 @@ function GeospatialPanel() {
   useEffect(() => {
     const controller = new AbortController()
     const timeout = window.setTimeout(() => controller.abort(), 15000)
-    fetch('/api/geospatial', { signal: controller.signal })
+    fetch(API + '/geospatial', { signal: controller.signal })
       .then(async response => {
         const body = await response.json().catch(() => ({}))
         if (!response.ok) {
