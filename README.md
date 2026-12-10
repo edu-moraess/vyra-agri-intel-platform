@@ -27,8 +27,11 @@ No application code requires Google Drive to be mounted.
 | `VYRA_B0_ARTIFACT_DIR` | Optional explicit B0 artifact directory. |
 | `VYRA_EXP001A_DATASET_DIR` | Optional explicit EXP-001A dataset directory. |
 | `VYRA_CORS_ORIGINS` | Comma-separated allowed browser origins. |
+| `VITE_API_BASE_URL` | Frontend build-time API base URL. Defaults to same-origin `/api`. |
 
-### Private S3-compatible artifact storage
+For a separate frontend and backend deployment, set `VITE_API_BASE_URL` to the backend API origin including the `/api` path, for example `https://api.example.com/api`. The backend must allow the frontend origin through `VYRA_CORS_ORIGINS`. This variable is consumed at frontend build time.
+
+## Private S3-compatible artifact storage
 
 When `VYRA_OBJECT_STORAGE_BUCKET` is unset, local/Colab filesystem behavior is unchanged.
 
@@ -108,10 +111,32 @@ This small validation sample does not establish generalization.
 The test split was not accessed and no training was executed during
 the platform integration.
 
+## Deployment validation (2026-12-10)
+
+The PR #5 Render backend and separate frontend were deployed and manually
+smoke-tested. The backend returned HTTP 200 for health, overview, image
+listing, predictions and geospatial endpoints. Health reported all integrity
+checks passing, including eight geospatial tile records. The image listing
+returned the two validation images.
+
+The Render backend environment was confirmed to contain the object-storage
+configuration keys and both credential key names. Startup logs emitted the
+storage diagnostic and subsequently reported application startup complete.
+Because hydration runs synchronously before FastAPI app construction and
+startup, successful application startup is evidence that the configured
+manifest and required object downloads passed the adapter's validation path.
+Secret values are not recorded here.
+
+The B0 overview reports run ID `B0_NATIVE_20261208T033259Z`, while individual
+prediction records currently use `B0_NATIVE_INFERENCE`. The model digest
+matches, but the relationship between experiment run and inference batch IDs
+has not yet been explicitly documented or independently reconciled.
+
 ## Known limitations
 
-- The frontend still uses same-origin `/api` paths; cross-origin production API configuration is a separate frontend deployment step.
+- Browser-level confirmation of inference overlays and geospatial rendering is still required; API responses alone do not establish complete UI correctness.
 - Authentication, tenant isolation and production authorization are not implemented.
-- Geospatial outputs are derived from recorded sidecar metadata; JPEG files do not carry embedded georeferencing.
+- Geospatial outputs are derived from recorded sidecar metadata; source rasters have not yet been independently reopened and compared in this deployment validation.
+- The reported B0 metrics are integration/evaluation results on two validation images and do not establish generalization or production readiness.
 - Some dashboard modules remain early-stage.
 - API schemas and full end-to-end integration tests require further development.
