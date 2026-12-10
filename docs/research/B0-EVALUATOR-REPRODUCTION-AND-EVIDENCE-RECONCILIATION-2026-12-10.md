@@ -1,7 +1,7 @@
 # B0 evaluator reproduction and evidence reconciliation
 
 **Date:** 2026-12-10  
-**Status:** protocol registered; reproduction not yet executed  
+**Status:** payload/matching geometric reconciliation PASS; evaluator/AP reproduction pending  
 **Branch:** `research/b1-resolution-ablation-20261210`  
 **Related experiment:** EXP-001A / B0 native inference  
 **Decision:** B1-R1280 remains blocked until the evaluator and R1024 control pass the gates below.
@@ -208,3 +208,69 @@ The validation set was also used in model selection. Reusing it for resolution s
 **B1-R1280: NOT AUTHORIZED YET.**
 
 Next permitted action: read-only recovery of the B0 notebook/evaluator/runtime evidence, followed by isolated functional reproduction and append-only evidence records. No training, test-split access, dataset mutation, original artifact replacement or production change is authorized by this document.
+
+
+## 12. Append-only evidence update — payload/matching reconciliation (2026-12-10)
+
+**Status:** PASS for prediction identity reconciliation and geometric matching reproduction. **Evaluator/AP functional equivalence remains PENDING.** B1-R1280 remains blocked.
+
+### 12.1 Frozen source artifacts
+
+| Artifact | SHA-256 |
+|---|---|
+| `B0_VYRA_INTEGRATION/B0_NATIVE_ARTIFACT_PAYLOAD.json` | `079be9290eba5190b86e5ba3828edc32f88e21aeb68ddb7dfd5bd7a18e00abe1` |
+| `B0_ONE_TO_ONE_MATCHING_RECONSTRUCTION/B0_ONE_TO_ONE_MATCHING_REPORT.json` | `cd04f56c68a2dbbec6258fedb10569b9fadd1a2d59d49504c398a0b765a0745a` |
+
+Both artifacts were read without modification. The payload contains 2,885 predictions. Applying the stored score threshold `>= 0.25` yields exactly 247 predictions (91 for `18595_247720`, 156 for `24374_250058`).
+
+### 12.2 Operating-point reconciliation
+
+The payload and matching report agree exactly:
+
+- GT: 237
+- Predictions at confidence >= 0.25: 247
+- TP / FP / FN at IoU >= 0.50: 175 / 72 / 62
+- Precision: 0.708502024291498
+- Recall: 0.7383966244725738
+- F1 in matching report: 0.7231404958677686
+
+Per image:
+
+| Image | GT | Predictions >= 0.25 | TP | FP | FN |
+|---|---:|---:|---:|---:|---:|
+| 18595_247720 | 48 | 91 | 38 | 53 | 10 |
+| 24374_250058 | 189 | 156 | 137 | 19 | 52 |
+| **Total** | **237** | **247** | **175** | **72** | **62** |
+
+### 12.3 Prediction ID and geometry reconciliation
+
+The matching report uses IDs with prefix `B0-FORENSIC-MAXDET3000`, while the native payload uses `B0_NATIVE_INFERENCE`. Literal ID intersection is therefore zero and must not be used as the sole identity test.
+
+A read-only score reconciliation found that all 175 matching true-positive records have exactly one payload candidate on the same image with an identical score at tolerance `1e-6`: 175/175; no unmatched or ambiguous score candidates.
+
+The corresponding GT files were resolved from the frozen validation split at `artifacts/exp001a/materialized_8_tiles_v2/labels/val`, with images from its `images/val` directory. Recalculation of the 175 recorded IoUs from the payload prediction boxes and frozen GT boxes reproduced every value at tolerance `1e-5`: **175/175 exact**, maximum absolute IoU difference `0.0`; zero ambiguous matches, missing files or invalid GT indices.
+
+This establishes geometric consistency of the 175 matched prediction/GT pairs across the two artifacts despite the differing prediction ID prefixes. It does not independently establish the identity of the 72 unmatched false-positive records, nor does it reproduce the AP integration protocol.
+
+### 12.4 Exact published AP vector recovered from payload
+
+| IoU | AP |
+|---:|---:|
+| 0.50 | 0.705389652539104 |
+| 0.55 | 0.6959187667099751 |
+| 0.60 | 0.6779807139065464 |
+| 0.65 | 0.6354722632978528 |
+| 0.70 | 0.526506934595694 |
+| 0.75 | 0.3813286568795736 |
+| 0.80 | 0.22959560583913688 |
+| 0.85 | 0.07394835173585308 |
+| 0.90 | 0.011513097565029209 |
+| 0.95 | 0.00009900990099009902 |
+
+The vector's mean is consistent with the reported mAP@0.50:0.95 of approximately 0.3937753053. The vector has been recovered, not independently reproduced by a candidate evaluator.
+
+### 12.5 Integrity and decision
+
+The matching report's integrity fields state `training=false`, `inference=false`, `checkpoint_modified=false`, and `test_split_accessed=false`. The reconciliation cells were read-only; no model execution, training, checkpoint modification or test-split access was performed during this update.
+
+**Decision:** close the payload-to-matching count, score and matched-box geometry reconciliation as PASS. Keep the evaluator/AP reproduction gate OPEN. Next technical action: reproduce the ten AP values using a documented candidate evaluator against the exact payload and frozen validation labels; require absolute error <= `5e-5` at every IoU threshold and exact per-image/global TP/FP/FN before declaring functional equivalence. R1024 repeatability control remains subsequent to that gate. B1-R1280 is still NOT AUTHORIZED.
