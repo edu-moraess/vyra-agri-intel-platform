@@ -18,31 +18,49 @@ Independent research console for the VYRA Agri-Intel perception pipeline.
 
 ## Runtime configuration
 
-The backend resolves data paths through environment variables in `backend/config.py`.
+The backend resolves paths through environment variables in `backend/config.py`.
 No application code requires Google Drive to be mounted.
 
 | Variable | Purpose |
 | --- | --- |
-| `VYRA_DATA_ROOT` | Root directory containing the experiment artifacts; defaults to the legacy Colab Drive location for backward compatibility. |
-| `VYRA_B0_ARTIFACT_DIR` | Optional explicit directory containing the B0 payload, report and run manifest. |
-| `VYRA_EXP001A_DATASET_DIR` | Optional explicit directory containing EXP-001A images and geospatial sidecar. |
-| `VYRA_CORS_ORIGINS` | Comma-separated list of allowed browser origins. Defaults to local Vite origins. |
+| `VYRA_DATA_ROOT` | Root directory for local artifacts or the temporary object-storage cache. |
+| `VYRA_B0_ARTIFACT_DIR` | Optional explicit B0 artifact directory. |
+| `VYRA_EXP001A_DATASET_DIR` | Optional explicit EXP-001A dataset directory. |
+| `VYRA_CORS_ORIGINS` | Comma-separated allowed browser origins. |
 
-When `VYRA_DATA_ROOT` is set, default artifact locations are resolved beneath it:
+### Private S3-compatible artifact storage
 
-- `artifacts/exp001b/experiments/B0_20261208T031738Z/B0_VYRA_INTEGRATION`
-- `artifacts/exp001a/materialized_8_tiles_v2`
+When `VYRA_OBJECT_STORAGE_BUCKET` is unset, local/Colab filesystem behavior is unchanged.
 
-For Colab compatibility, the default data root remains
-`/content/drive/MyDrive/ArqTechLabs/Agri-Intelligence`.
-This is a compatibility default, not a production requirement. Production
-deployments must provide mounted filesystem paths explicitly. Remote object storage is not implemented in this phase.
+When configured, the backend hydrates the minimal runtime set from a private
+S3-compatible bucket before serving requests. Tigris settings:
 
-See `.env.example` for a deployment-oriented example.
+- `VYRA_OBJECT_STORAGE_ENDPOINT_URL=https://t3.storage.dev`
+- `VYRA_OBJECT_STORAGE_PREFIX=vyra-agri-intel`
+- `AWS_ACCESS_KEY_ID` and `AWS_SECRET_ACCESS_KEY` as runtime secrets
+- `VYRA_DATA_ROOT=/tmp/vyra-data` for the ephemeral Render cache
+
+The bucket must contain `<prefix>/storage-manifest.json` using schema
+`vyra.object-storage-manifest.v1`. Its `objects` array must enumerate exactly
+three B0 JSON artifacts, the EXP-001A geospatial manifest, and the two
+validation images. Each entry contains `path`, `sha256`, and `size_bytes`.
+Objects are stored at `<prefix>/<path>`.
+
+The backend validates the manifest, rejects unexpected paths, downloads to
+temporary staging, verifies size and SHA-256 for every object, and only then
+publishes the files into the runtime cache. Missing objects, incomplete
+manifests or integrity mismatches prevent startup. Credentials and private
+artifacts must never be committed to Git or baked into the Docker image.
+
+This transport manifest does not replace or modify the frozen EXP-001A
+dataset manifest or B0 provenance records. The object-storage cache is
+ephemeral and is rehydrated on each service start.
+
+For Colab compatibility, when object storage is disabled, the default data
+root remains `/content/drive/MyDrive/ArqTechLabs/Agri-Intelligence`.
+See `.env.example` for variable names; do not put real credentials there.
 
 ## Start backend locally
-
-From the platform root:
 
 ```bash
 pip install -r backend/requirements.txt
@@ -50,8 +68,6 @@ python -m uvicorn backend.main:app --host 0.0.0.0 --port 8000
 ```
 
 ## Start frontend locally
-
-In another session:
 
 ```bash
 cd frontend
@@ -64,27 +80,14 @@ The Vite development proxy forwards `/api` requests to
 
 ## Run with Docker
 
-Build from the repository root:
-
 ```bash
 docker build -t vyra-agri-intel-api .
-docker run --rm -p 8000:8000 --env-file .env -v /path/to/Agri-Intelligence:/data/Agri-Intelligence vyra-agri-intel-api
+docker run --rm -p 8000:8000 --env-file .env vyra-agri-intel-api
 ```
 
-Set `VYRA_DATA_ROOT=/data/Agri-Intelligence` in the runtime environment.
 The image contains application code only; experiment data is mounted or
-provided by a separately configured storage adapter. Do not bake datasets,
+provided by the separately configured storage adapter. Do not bake datasets,
 checkpoints, credentials or private artifacts into the image.
-
-## Production build (frontend)
-
-```bash
-cd frontend
-npm ci
-npm run build
-```
-
-Generated files in `frontend/dist/` are not tracked by Git.
 
 ## API endpoints
 
@@ -107,9 +110,8 @@ the platform integration.
 
 ## Known limitations
 
-- Data files are still expected on a filesystem path; remote object storage is a later migration step.
 - The frontend still uses same-origin `/api` paths; cross-origin production API configuration is a separate frontend deployment step.
 - Authentication, tenant isolation and production authorization are not implemented.
-- Geospatial outputs are derived from the recorded sidecar metadata; JPEG files do not carry embedded georeferencing.
+- Geospatial outputs are derived from recorded sidecar metadata; JPEG files do not carry embedded georeferencing.
 - Some dashboard modules remain early-stage.
 - API schemas and full end-to-end integration tests require further development.
