@@ -10,12 +10,56 @@ const API = '/api'
 export default function App() {
   const [data, setData] = useState<any>(null)
   const [error, setError] = useState('')
+  const [loading, setLoading] = useState(true)
   const [section, setSection] = useState('Command Center')
 
   useEffect(() => {
-    fetch(API + '/overview')
-      .then(r => { if (!r.ok) throw new Error('API unavailable'); return r.json() })
-      .then(setData).catch(e => setError(e.message))
+    const controller = new AbortController()
+    let active = true
+
+    const timeout = window.setTimeout(() => {
+      controller.abort()
+    }, 15000)
+
+    fetch(API + '/overview', { signal: controller.signal })
+      .then(async response => {
+        const body = await response.json().catch(() => ({}))
+
+        if (!response.ok) {
+          const detail =
+            body?.detail?.message ||
+            body?.detail ||
+            'API unavailable'
+
+          throw new Error(String(detail))
+        }
+
+        return body
+      })
+      .then(result => {
+        if (!active) return
+        setData(result)
+        setError('')
+      })
+      .catch(error => {
+        if (!active) return
+
+        setError(
+          error.name === 'AbortError'
+            ? 'Tempo limite excedido ao carregar os artefatos.'
+            : (error.message || 'Falha ao carregar dados operacionais.')
+        )
+      })
+      .finally(() => {
+        window.clearTimeout(timeout)
+        if (active) setLoading(false)
+      })
+
+    return () => {
+      active = false
+      window.clearTimeout(timeout)
+      controller.abort()
+    }
   }, [])
 
   const metrics = data?.metrics || {}
@@ -67,10 +111,20 @@ export default function App() {
           <div><h1>{section}</h1>
             <p className="subtitle">Experimental intelligence environment · B0 baseline optimization</p>
           </div>
-          <div className="run-chip"><span className="dot"/> B0 · {data?.report_status || 'CONNECTING'}</div>
+          <div className="run-chip"><span className="dot"/> B0 · {data?.operational_status || (loading ? 'LOADING' : 'UNAVAILABLE')}</div>
         </div>
 
-        {error && <div className="warning">API connection unavailable: {error}. Start the backend service to load live data.</div>}
+        {loading && (
+          <div className="warning" role="status">
+            Loading and validating native B0 artifacts…
+          </div>
+        )}
+
+        {error && (
+          <div className="warning" role="alert">
+            Operational data unavailable: {error}
+          </div>
+        )}
 
         {section === 'Command Center' && <>
           <div className="section-title"><span>EXPERIMENT TELEMETRY</span><span>LIVE ARTIFACT DATA</span></div>
@@ -104,13 +158,77 @@ export default function App() {
           </div>
 
           <div className="panel integrity">
-            <div className="panel-head"><div><small>DATA INTEGRITY</small><h3>Experiment safeguards</h3></div><ShieldCheck size={19}/></div>
-            <div className="integrity-grid">
-              <div><span className="check">✓</span><b>Native B0 payload connected</b></div>
-              <div><span className="check">✓</span><b>Operating threshold recomputed</b></div>
-              <div><span className="check">✓</span><b>Test split status exposed</b></div>
-              <div><span className="check">✓</span><b>Training status exposed</b></div>
+            <div className="panel-head">
+              <div>
+                <small>DATA INTEGRITY</small>
+                <h3>Artifact validation</h3>
+              </div>
+              <ShieldCheck size={19}/>
             </div>
+
+            {!data?.integrity && (
+              <p className="muted">
+                Integrity status unavailable. Waiting for backend validation.
+              </p>
+            )}
+
+            {data?.integrity && <>
+              <div className="detail">
+                <span>Operational state</span>
+                <b>
+                  {String(data.integrity.status || 'UNKNOWN').toUpperCase()}
+                </b>
+              </div>
+
+              <div className="integrity-grid">
+                {Object.entries(data.integrity.checks || {}).map(
+                  ([id, value]) => {
+                    const item: any =
+                      value && typeof value === 'object' ? value : {}
+
+                    const passed =
+                      typeof value === 'boolean'
+                        ? value
+                        : Boolean(
+                            item.ok ??
+                            item.passed ??
+                            item.valid ??
+                            (
+                              ['verified', 'pass', 'passed', 'ok']
+                                .includes(
+                                  String(item.status || '').toLowerCase()
+                                )
+                            )
+                          )
+
+                    const label =
+                      item.label ||
+                      item.name ||
+                      id
+
+                    return (
+                      <div key={id}>
+                        <span
+                          className="check"
+                          style={{
+                            color: passed ? '#51c5a0' : '#e0a35a'
+                          }}
+                        >
+                          {passed ? '✓' : '!'}
+                        </span>
+                        <b>{String(label)}</b>
+                      </div>
+                    )
+                  }
+                )}
+              </div>
+
+              {data.integrity.detail && (
+                <p className="muted">
+                  {String(data.integrity.detail)}
+                </p>
+              )}
+            </>}
           </div>
         </>}
 
@@ -130,11 +248,7 @@ export default function App() {
 
         {section === 'Inference Explorer' && <InferencePanel/>}
 
-        {section === 'Geospatial Workspace' && <div className="geo">
-          <Layers3 size={34}/><h2>Geospatial workspace</h2>
-          <p>Geospatial visualization is reserved for source imagery with verified spatial metadata.</p>
-          <div className="geo-status">NO VERIFIED GEOREFERENCED LAYER IN B0 PAYLOAD</div>
-        </div>}
+        {section === 'Geospatial Workspace' && <GeospatialPanel/>}
 
         {section === 'Data & Provenance' && <div className="panel">
           <div className="panel-head"><div><small>TRACEABILITY</small><h3>Run manifest</h3></div><Boxes/></div>
@@ -230,5 +344,115 @@ function InferencePanel() {
       Cyan boxes represent B0 predictions at confidence ≥ operating threshold.
       This viewer displays predictions, not ground-truth annotations.
     </p>
+  </div>
+}
+
+
+function GeospatialPanel() {
+  const [spatial, setSpatial] = useState<any>(null)
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState('')
+
+  useEffect(() => {
+    const controller = new AbortController()
+    const timeout = window.setTimeout(() => controller.abort(), 15000)
+    fetch('/api/geospatial', { signal: controller.signal })
+      .then(async response => {
+        const body = await response.json().catch(() => ({}))
+        if (!response.ok) {
+          throw new Error(body?.detail?.message || body?.detail || 'Geospatial API unavailable')
+        }
+        return body
+      })
+      .then(body => setSpatial(body))
+      .catch(e => setError(e.name === 'AbortError'
+        ? 'Tempo limite excedido ao carregar dados geoespaciais.'
+        : e.message))
+      .finally(() => {
+        window.clearTimeout(timeout)
+        setLoading(false)
+      })
+    return () => {
+      window.clearTimeout(timeout)
+      controller.abort()
+    }
+  }, [])
+
+  const groups = (spatial?.tiles || []).reduce((acc: any, tile: any) => {
+    const key = tile.source_id || 'UNKNOWN_SOURCE'
+    ;(acc[key] ||= []).push(tile)
+    return acc
+  }, {})
+
+  return <div className="panel">
+    <div className="panel-head">
+      <div><small>EXP-001A · SPATIAL SIDECAR</small>
+        <h3>Geospatial workspace</h3></div>
+      <Layers3/>
+    </div>
+    {loading && <div className="warning" role="status">Loading spatial manifest and B0 detections…</div>}
+    {error && <div className="warning" role="alert">Geospatial data unavailable: {error}</div>}
+    {spatial && <>
+      <div className="integrity-grid">
+        <div><span className="check">●</span><b>{spatial.crs?.properties?.name || 'CRS unavailable'}</b></div>
+        <div><span className="check">●</span><b>{spatial.tiles.length} spatial tiles</b></div>
+        <div><span className="check">●</span><b>{spatial.feature_count} mapped detections</b></div>
+      </div>
+      <p className="muted">
+        Coordinates are in UTM metres. Detection centres are transformed from
+        pixel coordinates using the tile affine transform. This is a derived
+        sidecar, not embedded JPEG georeferencing.
+      </p>
+      {Object.entries(groups).map(([source, sourceTiles]: [string, any]) => {
+        const all = sourceTiles.flatMap((t: any) => t.footprint)
+        const xs = all.map((p: number[]) => p[0])
+        const ys = all.map((p: number[]) => p[1])
+        const minX = Math.min(...xs), maxX = Math.max(...xs)
+        const minY = Math.min(...ys), maxY = Math.max(...ys)
+        const padX = Math.max((maxX-minX)*0.08, 0.5)
+        const padY = Math.max((maxY-minY)*0.08, 0.5)
+        const x0=minX-padX, x1=maxX+padX, y0=minY-padY, y1=maxY+padY
+        const sx=(x: number) => 30 + (x-x0)/(x1-x0)*840
+        const sy=(y: number) => 170 - (y-y0)/(y1-y0)*140
+        return <div key={source} style={{marginTop:20}}>
+          <div className="panel-head">
+            <div><small>SOURCE ORTHOMOSAIC</small><h3>{source}</h3></div>
+            <span className="muted">{sourceTiles.length} tiles</span>
+          </div>
+          <svg viewBox="0 0 900 210" role="img"
+            aria-label={'Spatial tile footprints for ' + source}
+            style={{width:'100%',background:'#07121d',border:'1px solid #26394b',borderRadius:7}}>
+            {sourceTiles.map((tile: any) => {
+              const pts=tile.footprint.map((p: number[])=>`${sx(p[0])},${sy(p[1])}`).join(' ')
+              return <g key={tile.tile_id}>
+                <polygon points={pts} fill="#3d9bdb" fillOpacity=".16"
+                  stroke="#3d9bdb" strokeWidth="1.5"/>
+                <text x={sx(tile.footprint[0][0])+4} y={sy(tile.footprint[0][1])+12}
+                  fill="#dceaf5" fontSize="9">{tile.tile_id}</text>
+                {tile.detections.map((d: any, i: number) =>
+                  <circle key={d.prediction_id || i}
+                    cx={sx(d.coordinates[0])} cy={sy(d.coordinates[1])}
+                    r="2.2" fill="#e0a35a" opacity=".9"/>
+                )}
+              </g>
+            })}
+          </svg>
+          <div className="detail"><span>UTM extent X</span><b>{minX.toFixed(2)} – {maxX.toFixed(2)} m</b></div>
+          <div className="detail"><span>UTM extent Y</span><b>{minY.toFixed(2)} – {maxY.toFixed(2)} m</b></div>
+        </div>
+      })}
+      <div className="panel" style={{marginTop:18}}>
+        <div className="panel-head"><div><small>TILE INDEX</small><h3>Spatial coverage & detections</h3></div></div>
+        {spatial.tiles.map((tile: any) => <div className="detail" key={tile.tile_id}>
+          <span>{tile.tile_id} · {tile.split} · {tile.source_id}</span>
+          <b>{tile.detection_count} detections</b>
+        </div>)}
+      </div>
+      <div className="warning" style={{marginTop:16}}>
+        Provenance: {spatial.provenance_status}. Validate against original source
+        rasters and confirm image orientation/resampling before production use.
+      </div>
+      <p className="muted">Operating confidence threshold: {spatial.threshold}. Only B0 predictions with valid image match and in-bounds pixel boxes are mapped.</p>
+    </>}
   </div>
 }
