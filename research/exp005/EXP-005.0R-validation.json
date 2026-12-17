@@ -1,0 +1,86 @@
+{
+  "project": "VYRA Agri-Intel",
+  "experiment": "EXP-005.0R",
+  "status": "DATA_PIPELINE_SMOKE_VALIDATED",
+  "date": "2026-12-17",
+  "dataset": {
+    "scenes": 156,
+    "splits": {
+      "train": 104,
+      "val": 26,
+      "test": 26
+    },
+    "expected_files": 1092,
+    "resolved_files": 1092,
+    "path_errors": 0,
+    "dimension_errors": 0,
+    "band_order": [
+      "R",
+      "G",
+      "B",
+      "NIR",
+      "RE"
+    ],
+    "image_shape": [
+      600,
+      600
+    ],
+    "semantic_ids": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5
+    ],
+    "classes": {
+      "0": "background",
+      "1": "maize",
+      "2": "amaranth",
+      "3": "barnyard_grass",
+      "4": "quickweed",
+      "5": "weed_other"
+    }
+  },
+  "pytorch_smoke_test": {
+    "splits_tested": [
+      "train",
+      "val",
+      "test"
+    ],
+    "image_batch_shape": [
+      2,
+      5,
+      600,
+      600
+    ],
+    "semantic_batch_shape": [
+      2,
+      600,
+      600
+    ],
+    "instance_batch_shape": [
+      2,
+      600,
+      600
+    ],
+    "image_dtype": "float32",
+    "mask_dtype": "int64",
+    "errors": 0
+  },
+  "report_sha256": "bb4bc54b27fdfef0437e50b8e1e26ecd7bc38d6402fd2d519293c918a3fc6ba9",
+  "drive_checkpoint": {
+    "directory": "CHECKPOINTS/EXP-005.0R_20261217T171433Z",
+    "zip": "CHECKPOINTS/EXP-005.zip",
+    "zip_sha256": "de9ae8a3a8d4cf7827ec651ea2b4b36fd629a86c01a761ad19ccf90c7c6f5fd6",
+    "integrity": "validated"
+  },
+  "training_executed": false,
+  "source_data_modified": false,
+  "limitations": [
+    "Smoke test validates loading and batching, not radiometric calibration.",
+    "The test split was loaded only for pipeline smoke validation and must remain isolated from model development.",
+    "Exact executed Colab cell source was not saved as a standalone file and is therefore not reconstructed in this commit."
+  ],
+  "next_experiment": "EXP-005.1"
+}
