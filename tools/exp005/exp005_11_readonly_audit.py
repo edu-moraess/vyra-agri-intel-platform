@@ -152,7 +152,7 @@ def main():
         for line_no, line in enumerate(f, 1):
             # Read only the top-level split token first. For TEST/other records,
             # skip the line without parsing or inspecting the rest of its JSON.
-            match = re.search(r'"split"\\s*:\\s*"(train|val|test)"', line)
+            match = re.search(r'"split"\s*:\s*"(train|val|test)"', line)
             if not match:
                 parse_errors.append({"line": line_no, "error": "top-level split token not found"})
                 continue
