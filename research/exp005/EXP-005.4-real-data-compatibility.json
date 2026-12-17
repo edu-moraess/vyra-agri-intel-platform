@@ -1,0 +1,58 @@
+{
+  "experiment": "EXP-005.4",
+  "status": "REAL_DATA_MODEL_COMPATIBILITY_VALIDATED",
+  "run_id": "20261217T175455Z",
+  "report_sha256": "1e513ee6388373678c3f829e7571c1a1ce947fa763e41cf685f216f515550005",
+  "drive_checkpoint": "CHECKPOINTS/EXP-005.4_20261217T175455Z",
+  "drive_zip": "CHECKPOINTS/EXP-005.4_20261217T175455Z.zip",
+  "drive_zip_sha256": "e1b47ba399d9d3d0422c46b29060580732b54df431b61df65e5a43050b45ebff",
+  "runtime": {
+    "device": "CPU",
+    "inference_seconds": 1.648,
+    "parameters": 42403598
+  },
+  "dataset": {
+    "train_scenes": 104,
+    "validation_scenes": 26,
+    "test_split_loaded": false,
+    "crop_size": 256,
+    "input_shape": [
+      1,
+      5,
+      256,
+      256
+    ],
+    "output_classes": 6
+  },
+  "real_samples": {
+    "train": {
+      "logits_finite": true,
+      "ground_truth_class_ids": [
+        0,
+        1,
+        5
+      ]
+    },
+    "validation": {
+      "logits_finite": true,
+      "ground_truth_class_ids": [
+        0,
+        1,
+        2,
+        3,
+        5
+      ]
+    }
+  },
+  "controls": {
+    "synthetic_data_used": false,
+    "real_train_crop_loaded": true,
+    "real_validation_crop_loaded": true,
+    "training_executed": false,
+    "optimizer_step_executed": false,
+    "test_split_loaded": false,
+    "source_data_modified": false,
+    "confusion_matrix_is_predictive_metric": false
+  },
+  "interpretation": "The model accepted real five-band train and validation crops and produced finite logits with expected tensor dimensions. This validates data/model interface only; weights are random and no predictive performance is established."
+}
