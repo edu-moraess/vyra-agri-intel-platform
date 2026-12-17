@@ -1,0 +1,25 @@
+{
+  "experiment": "EXP-005.1R",
+  "status": "DIAGNOSTICS_VALIDATED",
+  "run_id": "20261217T172839Z",
+  "split_counts": {
+    "train": 104,
+    "val": 26,
+    "test_loaded": false
+  },
+  "validated_scenes": 130,
+  "errors": 0,
+  "training_executed": false,
+  "source_data_modified": false,
+  "report_path": "EXP-005/EXP-005.1R/EXP-005.1R-REPORT.json",
+  "report_sha256": "e8c1c9cfefc783586bead7d09ff8048343f1de201e800a4b4b04b9d0a3c07f89",
+  "checkpoint_path": "CHECKPOINTS/EXP-005.1R_20261217T172839Z",
+  "checkpoint_zip": "CHECKPOINTS/EXP-005.1R_20261217T172839Z.zip",
+  "checkpoint_zip_sha256": "4f5adf5a1a4b21ca7890959513abc91d9f2015facb4cc97dbe9b3949537002ed",
+  "notes": [
+    "Corrected manifest metadata path resolution using nested path fields.",
+    "All 130 train and validation scenes passed band and semantic-mask path/array validation.",
+    "This GitHub record captures the validated execution summary; full report and checkpoint remain in Google Drive.",
+    "No model training was performed."
+  ]
+}
