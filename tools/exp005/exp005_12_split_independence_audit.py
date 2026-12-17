@@ -153,7 +153,7 @@ def main():
             "metadata_candidate_keys": "|".join(sorted({x["key"] for x in geo})),
         }
         rows.append(row)
-        by_split[split].append({"scene_id": sid, "date": date, "candidates": candidates, "geo": geo})
+        by_split[split].append({"scene_id": sid, "date": date, "candidates": candidates, "geo": geo, "spatial_grid": obj.get("spatial_grid"), "zoom": obj.get("zoom")})
 
     ids = {s: [x["scene_id"] for x in by_split[s]] for s in SPLITS}
     duplicate_ids = {s: sorted(k for k, n in Counter(ids[s]).items() if n > 1) for s in SPLITS}
