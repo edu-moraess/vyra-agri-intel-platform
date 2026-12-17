@@ -1,0 +1,208 @@
+{
+  "experiment": "EXP-005.1R",
+  "source_report_sha256": "e8c1c9cfefc783586bead7d09ff8048343f1de201e800a4b4b04b9d0a3c07f89",
+  "split_counts": {
+    "train": 104,
+    "val": 26,
+    "test_loaded": false
+  },
+  "band_statistics_train_only": {
+    "R": {
+      "global_min": 4928,
+      "global_max": 65216,
+      "sample_count": 2080000,
+      "mean": 30363.73676923077,
+      "std": 8176.051242041849,
+      "q01": 9408,
+      "q05": 15232,
+      "q25": 25536,
+      "q50": 30976,
+      "q75": 35776,
+      "q95": 42624,
+      "q99": 48256,
+      "scene_mean_min": 20833.4304,
+      "scene_mean_max": 36363.584,
+      "scene_mean_avg": 30363.736769230767,
+      "scene_std_avg": 7339.268712587263
+    },
+    "G": {
+      "global_min": 4928,
+      "global_max": 65216,
+      "sample_count": 2080000,
+      "mean": 29095.293907692307,
+      "std": 7646.8958574485905,
+      "q01": 9664,
+      "q05": 15488,
+      "q25": 24576,
+      "q50": 29376,
+      "q75": 33920,
+      "q95": 40960,
+      "q99": 47040,
+      "scene_mean_min": 20793.7408,
+      "scene_mean_max": 36357.3376,
+      "scene_mean_avg": 29095.293907692307,
+      "scene_std_avg": 6805.029291119529
+    },
+    "B": {
+      "global_min": 4864,
+      "global_max": 65344,
+      "sample_count": 2080000,
+      "mean": 26756.875446153845,
+      "std": 7478.719722642393,
+      "q01": 10048,
+      "q05": 14844.8,
+      "q25": 21888,
+      "q50": 26496,
+      "q75": 31232,
+      "q95": 39232,
+      "q99": 46656,
+      "scene_mean_min": 18126.9152,
+      "scene_mean_max": 34296.9536,
+      "scene_mean_avg": 26756.87544615385,
+      "scene_std_avg": 6418.209992788526
+    },
+    "NIR": {
+      "global_min": 5376,
+      "global_max": 65280,
+      "sample_count": 2080000,
+      "mean": 26719.354584615383,
+      "std": 6974.959715584288,
+      "q01": 11328,
+      "q05": 16896,
+      "q25": 22016,
+      "q50": 25856,
+      "q75": 30912,
+      "q95": 38976,
+      "q99": 47296,
+      "scene_mean_min": 22938.9408,
+      "scene_mean_max": 32541.6672,
+      "scene_mean_avg": 26719.354584615383,
+      "scene_std_avg": 6310.313999981039
+    },
+    "RE": {
+      "global_min": 5184,
+      "global_max": 65280,
+      "sample_count": 2080000,
+      "mean": 28417.414707692307,
+      "std": 7081.50327712669,
+      "q01": 10624,
+      "q05": 16896,
+      "q25": 24192,
+      "q50": 28096,
+      "q75": 32512,
+      "q95": 40320,
+      "q99": 47488,
+      "scene_mean_min": 24022.8928,
+      "scene_mean_max": 34331.4624,
+      "scene_mean_avg": 28417.414707692304,
+      "scene_std_avg": 6604.544028895641
+    }
+  },
+  "class_pixel_distribution": {
+    "train": {
+      "total_pixels": 37440000,
+      "classes": {
+        "0": {
+          "name": "background",
+          "pixels": 34950932,
+          "fraction": 0.9335184829059829,
+          "scenes_present": 104
+        },
+        "1": {
+          "name": "maize",
+          "pixels": 915459,
+          "fraction": 0.02445136217948718,
+          "scenes_present": 104
+        },
+        "2": {
+          "name": "amaranth",
+          "pixels": 1016336,
+          "fraction": 0.027145726495726497,
+          "scenes_present": 96
+        },
+        "3": {
+          "name": "barnyard_grass",
+          "pixels": 336285,
+          "fraction": 0.008981971153846155,
+          "scenes_present": 89
+        },
+        "4": {
+          "name": "quickweed",
+          "pixels": 67903,
+          "fraction": 0.0018136485042735042,
+          "scenes_present": 43
+        },
+        "5": {
+          "name": "weed_other",
+          "pixels": 153085,
+          "fraction": 0.004088808760683761,
+          "scenes_present": 103
+        }
+      }
+    },
+    "val": {
+      "total_pixels": 9360000,
+      "classes": {
+        "0": {
+          "name": "background",
+          "pixels": 8652608,
+          "fraction": 0.9244239316239317,
+          "scenes_present": 26
+        },
+        "1": {
+          "name": "maize",
+          "pixels": 266797,
+          "fraction": 0.02850395299145299,
+          "scenes_present": 26
+        },
+        "2": {
+          "name": "amaranth",
+          "pixels": 326733,
+          "fraction": 0.03490737179487179,
+          "scenes_present": 23
+        },
+        "3": {
+          "name": "barnyard_grass",
+          "pixels": 39453,
+          "fraction": 0.004215064102564102,
+          "scenes_present": 23
+        },
+        "4": {
+          "name": "quickweed",
+          "pixels": 35404,
+          "fraction": 0.0037824786324786325,
+          "scenes_present": 12
+        },
+        "5": {
+          "name": "weed_other",
+          "pixels": 39005,
+          "fraction": 0.004167200854700855,
+          "scenes_present": 26
+        }
+      }
+    }
+  },
+  "candidate_sqrt_inverse_frequency_weights_train_only": {
+    "0": 1,
+    "1": 6.1788824239385525,
+    "2": 5.864226362616668,
+    "3": 10.194727752286113,
+    "4": 22.687408951987333,
+    "5": 15.109951185105746
+  },
+  "validation_vs_train_relative_pixel_fraction_change_pct": {
+    "background": -0.9742229477600173,
+    "maize": 16.57409015586717,
+    "amaranth": 28.59251271233134,
+    "barnyard_grass": -53.071947901333694,
+    "quickweed": 108.5563229901477,
+    "weed_other": 1.9172355227487836
+  },
+  "interpretation": {
+    "radiometric_calibration": "NOT_ESTABLISHED",
+    "normalization": "NOT_APPROVED",
+    "class_weights": "EXPLORATORY_ONLY",
+    "test_split_used": false,
+    "training_executed": false
+  }
+}
