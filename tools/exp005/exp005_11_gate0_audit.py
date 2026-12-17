@@ -89,8 +89,8 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
         "--csv",
-        default=None,
-        help="Optional exact path to the EXP-005.10A CSV; omitted because its filename was not established in the audit brief.",
+        default="/content/drive/MyDrive/ArqTechLabs/Agri-Intelligence/EXP-005/EXP-005.10A/20261217T190234Z/reports/per_class_metrics.csv",
+        help="Exact per-class metrics CSV path verified during Gate 0 follow-up.",
     )
     parser.add_argument(
         "--root",
