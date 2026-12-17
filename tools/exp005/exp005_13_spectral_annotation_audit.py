@@ -140,6 +140,8 @@ def main():
                 errors.append({"scene_id":sid,"kind":"unresolved_band","label":label,"reference":raw})
                 continue
             info,arr=read_array(path)
+            if info.get("read_error"):
+                errors.append({"scene_id":sid,"kind":"band_read_error","label":label,"path":str(path),"error":info["read_error"]})
             dtype_global[label][info.get("dtype","unknown")]+=1
             if "min" in info: range_global[label].append([info["min"],info["max"]])
             dims_by_scene[sid][f"band:{label}"]=info.get("shape") or [info.get("height"),info.get("width")]
@@ -155,6 +157,8 @@ def main():
                 errors.append({"scene_id":sid,"kind":"unresolved_mask","label":label,"reference":raw})
                 continue
             info,arr=read_array(path)
+            if info.get("read_error"):
+                errors.append({"scene_id":sid,"kind":"mask_read_error","label":label,"path":str(path),"error":info["read_error"]})
             mask_infos[label]=info
             dims_by_scene[sid][f"mask:{label}"]=info.get("shape") or [info.get("height"),info.get("width")]
             if "value_counts" in info:
