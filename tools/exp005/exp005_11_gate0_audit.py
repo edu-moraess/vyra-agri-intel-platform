@@ -8,7 +8,6 @@ or access the TEST split. Prints a JSON report to stdout; writes no files.
 from __future__ import annotations
 
 import argparse
-import csv
 import hashlib
 import json
 from pathlib import Path
@@ -89,6 +88,11 @@ def matrix_metrics(matrix: list[list[int]]) -> dict:
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
+        "--csv",
+        default=None,
+        help="Optional exact path to the EXP-005.10A CSV; omitted because its filename was not established in the audit brief.",
+    )
+    parser.add_argument(
         "--root",
         default="/content/drive/MyDrive/ArqTechLabs/Agri-Intelligence",
         help="Agri-Intelligence Drive root; no directory scan is performed.",
@@ -112,12 +116,30 @@ def main() -> None:
             "EXP-005/EXP-005.10A/20261217T190234Z/reports/EXP-005.10A-REPORT.json",
             EXPECTED["exp005_10a_report"],
         ),
-        "exp005_10a_csv": inspect_artifact(
-            root,
-            "EXP-005/EXP-005.10A/20261217T190234Z/reports/scene_metrics.csv",
-            EXPECTED["exp005_10a_csv"],
-        ),
     }
+
+    if args.csv:
+        csv_path = Path(args.csv)
+        artifacts["exp005_10a_csv"] = {
+            "path": str(csv_path),
+            "exists": csv_path.is_file(),
+            "expected_sha256": EXPECTED["exp005_10a_csv"],
+        }
+        if csv_path.is_file():
+            actual = sha256_file(csv_path)
+            artifacts["exp005_10a_csv"].update(
+                sha256=actual,
+                sha256_match=(actual == EXPECTED["exp005_10a_csv"]),
+                bytes=csv_path.stat().st_size,
+            )
+        else:
+            artifacts["exp005_10a_csv"].update(sha256=None, sha256_match=False)
+    else:
+        artifacts["exp005_10a_csv"] = {
+            "checked": False,
+            "reason": "Exact CSV path was not established; pass --csv with the verified path.",
+            "expected_sha256": EXPECTED["exp005_10a_csv"],
+        }
 
     # Read JSON report metadata only if present and hash-matched; never load weights.
     report_summaries = {}
