@@ -80,7 +80,7 @@ def read_array(path):
                 info["p99"]=float(np.percentile(vals,99))
                 info["zero_count"]=int(np.count_nonzero(vals==0))
                 info["max_value_count"]=int(np.count_nonzero(vals==vals.max()))
-                if a.ndim==2 and "mask" in path.parts:
+                if a.ndim==2 and a.dtype==np.uint8:
                     u,c=np.unique(a,return_counts=True)
                     info["value_counts"]={str(x.item()):int(y) for x,y in zip(u,c)}
                     info["unique_values"]=[int(x) for x in u.tolist()]
