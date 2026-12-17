@@ -188,3 +188,32 @@ agronomic diagnosis, or generalization is made.
 - Some dashboard modules remain early-stage.
 - API schemas and full end-to-end integration tests require further
   development.
+
+
+## EXP-005 — Five-band segmentation research (2026-12-17)
+
+The EXP-005.9 training run and EXP-005.10A train/validation diagnostic run are
+preserved as immutable research references. Three independent technical
+audits (DeepSeek, Manus and Claude) were consolidated into a single decision
+record. This update is documentary: it does not train, infer, modify model
+artifacts or access TEST.
+
+- [Independent audit synthesis](docs/research/EXP-005/INDEPENDENT-AUDIT-SYNTHESIS.md)
+- [EXP-005.9 training record](docs/research/EXP-005/EXP-005.9-TRAINING-RECORD.md)
+- [EXP-005.10A diagnostic record](docs/research/EXP-005/EXP-005.10A-DIAGNOSTIC-RECORD.md)
+- [EXP-005.11 read-only diagnostic protocol](docs/research/EXP-005/EXP-005.11-DIAGNOSTIC-PROTOCOL.md)
+- [Model research roadmap](docs/research/MODEL-RESEARCH-ROADMAP.md)
+
+Current validation FG mIoU is recorded as 46.7917% in EXP-005.9 and
+46.7851% in the EXP-005.10A confusion-matrix recomputation. The 0.0066 pp
+difference remains a traceability item. The 46.8M pixels across 130 scenes
+and 9.36M validation confusion-matrix pixels have compatible scopes
+(130 versus 26 scenes at 360,000 pixels each), pending confirmation against
+the evaluation implementation.
+
+The next proposed activity is EXP-005.11, a strictly read-only diagnostic
+phase covering evaluation integrity, split grouping, masks, five-band
+normalization/registration and scene/object-level errors. It is NOT STARTED
+and requires operator approval. TEST remains sealed. No new training,
+class-weight change, loss change or architecture replacement is authorized
+by this documentation.
