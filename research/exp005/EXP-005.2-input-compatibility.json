@@ -1,0 +1,76 @@
+{
+  "experiment": "EXP-005.2",
+  "title": "Input Compatibility & Compute Preflight",
+  "status": "REFERENCE_SCALE_MATCHED",
+  "executed_at_utc": "2026-12-17T17:47:15Z",
+  "scene_id": "2023-05-25_202305250119",
+  "bands": [
+    "R",
+    "G",
+    "B",
+    "NIR",
+    "RE"
+  ],
+  "input_compatibility": {
+    "matched_bands": 5,
+    "total_bands": 5,
+    "pillow_dtype": "uint16",
+    "matplotlib_dtype": "float32",
+    "equivalence": "matplotlib imread output equals raw uint16 values divided by 65535",
+    "per_band": {
+      "R": {
+        "range": [
+          0.10547,
+          0.982437
+        ],
+        "match": "div_65535"
+      },
+      "G": {
+        "range": [
+          0.099611,
+          0.983413
+        ],
+        "match": "div_65535"
+      },
+      "B": {
+        "range": [
+          0.095705,
+          0.992203
+        ],
+        "match": "div_65535"
+      },
+      "NIR": {
+        "range": [
+          0.11426,
+          0.98439
+        ],
+        "match": "div_65535"
+      },
+      "RE": {
+        "range": [
+          0.1084,
+          0.982437
+        ],
+        "match": "div_65535"
+      }
+    },
+    "scope_note": "Compatibility verified on one representative training scene across all five bands; not an all-scene audit."
+  },
+  "compute": {
+    "torch": "2.14.1+cpu",
+    "torchvision": "IMPORT_OK",
+    "device": "CPU",
+    "gpu": null,
+    "vram_total_gb": null,
+    "vram_free_gb": null
+  },
+  "controls": {
+    "test_loaded": false,
+    "training_executed": false,
+    "source_data": "READ_ONLY"
+  },
+  "report_sha256": "3dd959096eb3b33c7231bd370cddf1e1e2768dc43384673b550db01fd551aec5",
+  "drive_checkpoint": "/content/drive/MyDrive/ArqTechLabs/Agri-Intelligence/CHECKPOINTS/EXP-005.2_20261217T174715Z",
+  "drive_zip": "/content/drive/MyDrive/ArqTechLabs/Agri-Intelligence/CHECKPOINTS/EXP-005.2_20261217T174715Z.zip",
+  "drive_zip_sha256": "14d49945c79f42843f0bef6c33ce0f1a9f84d86271ade6991c727c20fa4b7f0e"
+}
