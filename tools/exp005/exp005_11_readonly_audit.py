@@ -220,6 +220,28 @@ def main():
                                      "label":rec["label"],"shape":inf.get("array_shape"),
                                      "dtype":inf.get("array_dtype"),"value_counts":inf["value_counts"]})
 
+    # Compare raster dimensions within each scene where metadata is available.
+    dimension_mismatches = []
+    dimension_unknown_assets = []
+    for scene in scenes:
+        sid = str(scene.get("scene_id"))
+        known_dims = {}
+        for rec in scene_refs[sid]:
+            if not rec["exists"]:
+                continue
+            inf = inspected.get(rec["path"], {})
+            if inf.get("width") and inf.get("height"):
+                known_dims[rec["path"]] = [inf["width"], inf["height"]]
+            else:
+                dimension_unknown_assets.append(rec["path"])
+        distinct = {tuple(v) for v in known_dims.values()}
+        if len(distinct) > 1:
+            dimension_mismatches.append({
+                "scene_id": sid,
+                "split": scene.get("split"),
+                "dimensions": known_dims,
+            })
+
     csv_summary = {"path":str(CSV10),"exists":CSV10.is_file(),"sha256_match":False}
     if CSV10.is_file():
         csv_summary["sha256"] = digest(CSV10)
@@ -239,6 +261,7 @@ def main():
         "no_cross_split_shared_asset_paths": not shared_paths,
         "no_cross_split_identical_asset_hashes": not shared_hashes,
         "all_asset_references_resolved": not unresolved,
+        "no_detected_intra_scene_dimension_mismatch": not dimension_mismatches,
         "combined_csv_scope_46_8m": csv_summary.get("gt_pixels_sum")==46800000,
         "validation_matrix_scope_9_36m": cm["total_pixels"]==9360000,
         "training_normalization_scope_37_44m": train_pixel_count==37440000,
@@ -273,6 +296,8 @@ def main():
                   "cross_split_shared_paths":shared_paths[:100],
                   "cross_split_identical_sha256":shared_hashes[:100],
                   "inspection_errors":errors[:40],"inspected_asset_metadata":inspected,
+                  "dimension_mismatches":dimension_mismatches,
+                  "dimension_unknown_asset_count":len(set(dimension_unknown_assets)),
                   "mask_value_samples":mask_samples[:100]},
         "csv":csv_summary,"validation_confusion_matrix":cm,
         "scope":{"train_pixel_count":train_pixel_count,
