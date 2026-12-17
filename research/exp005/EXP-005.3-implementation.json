@@ -1,0 +1,70 @@
+{
+  "experiment": "EXP-005.3",
+  "title": "DeepLabV3+ Multispectral Model Implementation",
+  "status": "MODEL_SMOKE_VALIDATED",
+  "executed_at_utc": "2026-12-17T17:50:19Z",
+  "architecture": {
+    "family": "DeepLabV3+",
+    "backbone": "ResNet-50",
+    "output_stride": 16,
+    "input_channels": 5,
+    "band_order": [
+      "R",
+      "G",
+      "B",
+      "NIR",
+      "RE"
+    ],
+    "num_classes": 6,
+    "class_names": [
+      "background",
+      "maize",
+      "amaranth",
+      "barnyard_grass",
+      "quickweed",
+      "weed_other"
+    ],
+    "aspp_rates": [
+      6,
+      12,
+      18
+    ],
+    "decoder_channels": 256,
+    "pretrained_backbone_loaded": false,
+    "first_convolution_initialization": "Kaiming random"
+  },
+  "software": {
+    "torch": "2.14.1+cpu",
+    "torchvision": "0.29.1+cpu",
+    "device": "CPU"
+  },
+  "smoke_test": {
+    "input_shape": [
+      2,
+      5,
+      64,
+      64
+    ],
+    "output_shape": [
+      2,
+      6,
+      64,
+      64
+    ],
+    "parameter_count": 42403598,
+    "loss_finite": true,
+    "finite_gradient_tensors": 188,
+    "synthetic_data_only": true,
+    "dataset_loaded": false,
+    "test_split_loaded": false,
+    "training_executed": false
+  },
+  "integrity": {
+    "model_sha256": "e6961a0a3649a39fdbb911e2d813a5d85916f467defcb6ec75e751fd8594cdd2",
+    "test_sha256": "fb3c22e7a506fa65f725b4f02f7e0c952fd55eb5bee990a093a9fca1ea7a76e3",
+    "report_sha256": "8b1aaa8d0244ecbcb9d39a2ec8dc81ff9082aeda59a0ee6325c603cac40a3d2b",
+    "drive_checkpoint": "CHECKPOINTS/EXP-005.3_20261217T175019Z",
+    "drive_zip_sha256": "7bc4392aa8c5c6c5c8352804eecd42ddc59ba0d0233d35b779c5217a41863a16"
+  },
+  "reference": "Celikkan et al., WACV 2025, WeedsGalore; independent implementation, no official source files copied."
+}
