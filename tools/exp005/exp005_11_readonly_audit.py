@@ -5,7 +5,7 @@ Only train/validation manifest records and their referenced assets are inspected
 TEST assets are never resolved/opened. No weights, training or inference.
 Only new reports are written under EXP-005/EXP-005.11/<run_id>/.
 """
-import csv, hashlib, json, time
+import csv, hashlib, json, re, time
 from collections import Counter, defaultdict
 from datetime import datetime, timezone
 from pathlib import Path
@@ -150,12 +150,20 @@ def main():
     scenes, parse_errors = [], []
     with MANIFEST.open(encoding="utf-8") as f:
         for line_no, line in enumerate(f, 1):
+            # Read only the top-level split token first. For TEST/other records,
+            # skip the line without parsing or inspecting the rest of its JSON.
+            match = re.search(r'"split"\\s*:\\s*"(train|val|test)"', line)
+            if not match:
+                parse_errors.append({"line": line_no, "error": "top-level split token not found"})
+                continue
+            split = match.group(1)
+            if split not in ("train", "val"):
+                continue
             try:
                 obj = json.loads(line)
-                split = obj.get("split")
-                if split not in ("train", "val"): continue
                 scenes.append(obj)
-            except Exception as e: parse_errors.append({"line": line_no, "error": str(e)})
+            except Exception as e:
+                parse_errors.append({"line": line_no, "error": str(e)})
 
     counts = Counter(x.get("split") for x in scenes)
     ids = {sp: [str(x.get("scene_id")) for x in scenes if x.get("split")==sp] for sp in ("train","val")}
