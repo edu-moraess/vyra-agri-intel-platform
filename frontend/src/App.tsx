@@ -1,66 +1,16 @@
 
 import { useEffect, useState } from 'react'
+import { listPredictions, listValidationImages, validationImageUrl } from './core/api/inference'
+import { getGeospatialWorkspace } from './core/api/geospatial'
+import { useOverview } from './core/state/useOverview'
 import {
   Activity, Aperture, Boxes, BrainCircuit, Database,
   Layers3, Map, Microscope, ShieldCheck, SlidersHorizontal
 } from 'lucide-react'
 
-const API = '/api'
-
 export default function App() {
-  const [data, setData] = useState<any>(null)
-  const [error, setError] = useState('')
-  const [loading, setLoading] = useState(true)
+  const { data, error, loading } = useOverview()
   const [section, setSection] = useState('Command Center')
-
-  useEffect(() => {
-    const controller = new AbortController()
-    let active = true
-
-    const timeout = window.setTimeout(() => {
-      controller.abort()
-    }, 15000)
-
-    fetch(API + '/overview', { signal: controller.signal })
-      .then(async response => {
-        const body = await response.json().catch(() => ({}))
-
-        if (!response.ok) {
-          const detail =
-            body?.detail?.message ||
-            body?.detail ||
-            'API unavailable'
-
-          throw new Error(String(detail))
-        }
-
-        return body
-      })
-      .then(result => {
-        if (!active) return
-        setData(result)
-        setError('')
-      })
-      .catch(error => {
-        if (!active) return
-
-        setError(
-          error.name === 'AbortError'
-            ? 'Tempo limite excedido ao carregar os artefatos.'
-            : (error.message || 'Falha ao carregar dados operacionais.')
-        )
-      })
-      .finally(() => {
-        window.clearTimeout(timeout)
-        if (active) setLoading(false)
-      })
-
-    return () => {
-      active = false
-      window.clearTimeout(timeout)
-      controller.abort()
-    }
-  }, [])
 
   const metrics = data?.metrics || {}
   const nav = [
@@ -272,21 +222,23 @@ function InferencePanel() {
   const [error, setError] = useState('')
 
   useEffect(() => {
-    fetch('/api/images')
-      .then(r => { if (!r.ok) throw new Error('Image API unavailable'); return r.json() })
-      .then(d => {
-        setImages(d.items || [])
-        if (d.items?.length) setSelected(d.items[0].image_id)
-      })
-      .catch(e => setError(e.message))
+    const controller = new AbortController()
 
-    fetch('/api/predictions?limit=500')
-      .then(r => r.json())
-      .then(d => {
-        setPredictions(d.items || [])
-        setTotal(d.total || 0)
+    Promise.all([
+      listValidationImages(controller.signal),
+      listPredictions(500, controller.signal),
+    ])
+      .then(([imageResult, predictionResult]) => {
+        setImages(imageResult.items)
+        if (imageResult.items.length) setSelected(imageResult.items[0].image_id)
+        setPredictions(predictionResult.items)
+        setTotal(predictionResult.total)
       })
-      .catch(e => setError(e.message))
+      .catch(e => {
+        if (e.name !== 'AbortError') setError(e.message || 'Falha ao carregar inferências.')
+      })
+
+    return () => controller.abort()
   }, [])
 
   const current = predictions.filter(p => p.image_id === selected)
@@ -314,7 +266,7 @@ function InferencePanel() {
 
     {selected && <div style={{background:'#050b12',border:'1px solid #26394b',borderRadius:7,padding:8}}>
       <div style={{position:'relative',width:'100%',maxWidth:900,margin:'auto'}}>
-        <img src={'/api/images/' + encodeURIComponent(selected)}
+        <img src={validationImageUrl(selected)}
           alt={'Validation image ' + selected}
           style={{display:'block',width:'100%',height:'auto'}}
           onError={() => setError('Could not load the source image.')}/>
@@ -356,22 +308,21 @@ function GeospatialPanel() {
   useEffect(() => {
     const controller = new AbortController()
     const timeout = window.setTimeout(() => controller.abort(), 15000)
-    fetch('/api/geospatial', { signal: controller.signal })
-      .then(async response => {
-        const body = await response.json().catch(() => ({}))
-        if (!response.ok) {
-          throw new Error(body?.detail?.message || body?.detail || 'Geospatial API unavailable')
-        }
-        return body
-      })
+
+    getGeospatialWorkspace(controller.signal)
       .then(body => setSpatial(body))
-      .catch(e => setError(e.name === 'AbortError'
-        ? 'Tempo limite excedido ao carregar dados geoespaciais.'
-        : e.message))
+      .catch(e => {
+        if (e.name !== 'AbortError') {
+          setError(e.message || 'Falha ao carregar dados geoespaciais.')
+        } else {
+          setError('Tempo limite excedido ao carregar dados geoespaciais.')
+        }
+      })
       .finally(() => {
         window.clearTimeout(timeout)
         setLoading(false)
       })
+
     return () => {
       window.clearTimeout(timeout)
       controller.abort()
