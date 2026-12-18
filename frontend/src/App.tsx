@@ -8,6 +8,25 @@ import {
   Layers3, Map, Microscope, ShieldCheck, SlidersHorizontal
 } from 'lucide-react'
 
+function displayValue(value: unknown): string {
+  if (value === null || value === undefined) return '—'
+
+  if (
+    typeof value === 'string' ||
+    typeof value === 'number' ||
+    typeof value === 'boolean'
+  ) {
+    return String(value)
+  }
+
+  try {
+    const serialized = JSON.stringify(value)
+    return serialized === undefined ? '—' : serialized
+  } catch {
+    return '[unavailable]'
+  }
+}
+
 export default function App() {
   const { data, error, loading } = useOverview()
   const [section, setSection] = useState('Command Center')
@@ -100,8 +119,8 @@ export default function App() {
             <div className="panel">
               <div className="panel-head"><div><small>EXPERIMENT IDENTITY</small><h3>Model & provenance</h3></div><Database size={18}/></div>
               <div className="detail"><span>Run ID</span><b>{data?.run_id || '—'}</b></div>
-              <div className="detail"><span>Model</span><b>{data?.manifest?.model_name || '—'}</b></div>
-              <div className="detail"><span>Backend</span><b>{data?.manifest?.backend || '—'}</b></div>
+              <div className="detail"><span>Model</span><b>{displayValue(data?.manifest?.model_name)}</b></div>
+              <div className="detail"><span>Backend</span><b>{displayValue(data?.manifest?.backend)}</b></div>
               <div className="detail"><span>Operating threshold</span><b>{data?.threshold ?? '—'}</b></div>
               <div className="detail"><span>Test split accessed</span><b>{String(data?.test_split_accessed ?? '—')}</b></div>
             </div>
@@ -184,10 +203,10 @@ export default function App() {
 
         {section === 'Model Observatory' && <div className="panel">
           <div className="panel-head"><div><small>MODEL REGISTRY VIEW</small><h3>Active experimental model</h3></div><BrainCircuit/></div>
-          <div className="detail"><span>Name</span><b>{data?.manifest?.model_name || '—'}</b></div>
-          <div className="detail"><span>Version</span><b>{data?.manifest?.model_version || '—'}</b></div>
-          <div className="detail"><span>Checkpoint SHA-256</span><b>{data?.manifest?.model_sha256 || '—'}</b></div>
-          <div className="detail"><span>Source revision</span><b>{data?.manifest?.source_revision || '—'}</b></div>
+          <div className="detail"><span>Name</span><b>{displayValue(data?.manifest?.model_name)}</b></div>
+          <div className="detail"><span>Version</span><b>{displayValue(data?.manifest?.model_version)}</b></div>
+          <div className="detail"><span>Checkpoint SHA-256</span><b>{displayValue(data?.manifest?.model_sha256)}</b></div>
+          <div className="detail"><span>Source revision</span><b>{displayValue(data?.manifest?.source_revision)}</b></div>
         </div>}
 
         {section === 'Evaluation Lab' && <div className="panel">
