@@ -15,14 +15,17 @@ export function useOverview(): OverviewState {
 
   useEffect(() => {
     const controller = new AbortController()
+    let active = true
     const timeout = window.setTimeout(() => controller.abort(), 15000)
 
     getOverview(controller.signal)
       .then(result => {
+        if (!active) return
         setData(result)
         setError('')
       })
       .catch(reason => {
+        if (!active) return
         if (reason?.name === 'AbortError') {
           setError('Tempo limite excedido ao carregar os artefatos.')
         } else {
@@ -31,10 +34,11 @@ export function useOverview(): OverviewState {
       })
       .finally(() => {
         window.clearTimeout(timeout)
-        if (!controller.signal.aborted) setLoading(false)
+        if (active) setLoading(false)
       })
 
     return () => {
+      active = false
       window.clearTimeout(timeout)
       controller.abort()
     }
